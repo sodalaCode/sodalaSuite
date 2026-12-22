@@ -5,6 +5,7 @@ namespace wcf\system\user\group\assignment;
 use wcf\data\object\type\ObjectType;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\user\group\assignment\UserGroupAssignment;
+use wcf\data\user\group\UserGroup;
 use wcf\data\user\User;
 use wcf\data\user\UserAction;
 use wcf\data\user\UserList;
@@ -54,6 +55,11 @@ class UserGroupAssignmentHandler extends SingletonFactory
 
             foreach ($assignments as $assignment) {
                 if (\in_array($assignment->groupID, $groupIDs) || \in_array($assignment->groupID, $newGroupIDs)) {
+                    continue;
+                }
+
+                // The membership of the owner group is never granted automatically.
+                if (UserGroup::getGroupByID($assignment->groupID)?->isOwner() ?? true) {
                     continue;
                 }
 
