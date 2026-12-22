@@ -77,7 +77,7 @@ class MenuItemNodeTree
         $activeMenuItems = [];
 
         if (!RequestHandler::getInstance()->isACPRequest()) {
-            $requestParameters = Url::parseQueryString($_SERVER['QUERY_STRING']);
+            $requestParameters = Url::parseQueryString($_SERVER['QUERY_STRING'] ?? '');
 
             $possibleLocations = PageLocationManager::getInstance()->getLocations();
             for ($i = 0, $length = \count($possibleLocations); $i < $length; $i++) {
