@@ -9,6 +9,7 @@ use wcf\data\TDatabaseObjectToggle;
 use wcf\data\user\User;
 use wcf\system\cronjob\CronjobScheduler;
 use wcf\system\cronjob\ICronjob;
+use wcf\system\exception\ImplementationException;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\WCF;
 use wcf\util\DateUtil;
@@ -73,20 +74,6 @@ class CronjobAction extends AbstractDatabaseObjectAction implements IToggleActio
     /**
      * @inheritDoc
      */
-    public function validateUpdate()
-    {
-        parent::validateUpdate();
-
-        foreach ($this->getObjects() as $cronjob) {
-            if (!$cronjob->isEditable()) {
-                throw new PermissionDeniedException();
-            }
-        }
-    }
-
-    /**
-     * @inheritDoc
-     */
     public function validateToggle()
     {
         parent::validateUpdate();
@@ -127,6 +114,10 @@ class CronjobAction extends AbstractDatabaseObjectAction implements IToggleActio
 
         try {
             foreach ($this->getObjects() as $cronjob) {
+                if (!\is_subclass_of($cronjob->className, ICronjob::class)) {
+                    throw new ImplementationException($cronjob->className, ICronjob::class);
+                }
+
                 // mark them as pending
                 $cronjob->update(['state' => Cronjob::PENDING]);
             }

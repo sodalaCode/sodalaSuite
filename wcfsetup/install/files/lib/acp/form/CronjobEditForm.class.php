@@ -7,6 +7,7 @@ use wcf\acp\page\CronjobListPage;
 use wcf\data\cronjob\Cronjob;
 use wcf\http\Helper;
 use wcf\system\exception\IllegalLinkException;
+use wcf\system\exception\PermissionDeniedException;
 use wcf\system\interaction\admin\CronjobInteractions;
 use wcf\system\interaction\StandaloneInteractionContextMenuComponent;
 use wcf\system\request\LinkHandler;
@@ -53,6 +54,10 @@ class CronjobEditForm extends CronjobAddForm
 
         if (!$this->formObject->getObjectID()) {
             throw new IllegalLinkException();
+        }
+
+        if (!$this->formObject->isEditable()) {
+            throw new PermissionDeniedException();
         }
     }
 
