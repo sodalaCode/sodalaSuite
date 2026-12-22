@@ -2,6 +2,7 @@
 
 namespace wcf\system\user\notification\event;
 
+use wcf\system\comment\CommentHandler;
 use wcf\system\user\notification\object\CommentUserNotificationObject;
 
 /**
@@ -54,6 +55,18 @@ abstract class AbstractCommentUserNotificationEvent extends AbstractSharedUserNo
             'objectTitle' => $this->getObjectTitle(),
             'typeName' => $this->getTypeName(),
         ]);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function checkAccess()
+    {
+        $comment = $this->getUserNotificationObject();
+
+        return CommentHandler::getInstance()
+            ->getCommentManagerByID($comment->objectTypeID)
+            ->isAccessible($comment->objectID);
     }
 
     /**
