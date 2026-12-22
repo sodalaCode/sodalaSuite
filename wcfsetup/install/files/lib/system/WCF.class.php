@@ -270,7 +270,15 @@ class WCF
             RegistryHandler::getInstance()->shutdown();
             UserStorageHandler::getInstance()->shutdown();
         } catch (\Exception $exception) {
-            exit("<pre>WCF::destruct() Unhandled exception: " . $exception->getMessage() . "\n\n" . $exception->getTraceAsString());
+            // The response has already been sent, the exception remains unnoticed without the log
+            // and must not be shown to regular visitors.
+            \wcf\functions\exception\logThrowable($exception);
+
+            if (self::debugModeIsEnabled(true)) {
+                exit("<pre>WCF::destruct() Unhandled exception: " . StringUtil::encodeHTML(
+                    $exception->getMessage() . "\n\n" . $exception->getTraceAsString()
+                ));
+            }
         }
     }
 
