@@ -38,6 +38,7 @@ class ArticleCommentListBoxController extends AbstractCommentListBoxController
 
             $commentList->getConditionBuilder()->add('article.categoryID IN (?)', [$accessibleCategoryIDs]);
             $commentList->getConditionBuilder()->add('article.publicationStatus = ?', [Article::PUBLISHED]);
+            $commentList->getConditionBuilder()->add('article.isDeleted = ?', [0]);
 
             // apply language filter
             if (LanguageFactory::getInstance()->multilingualismEnabled() && !empty(WCF::getUser()->getLanguageIDs())) {

@@ -43,7 +43,12 @@ final class ArticleInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
-            new LinkableObjectInteraction('view', 'wcf.acp.article.button.viewArticle'),
+            // The link contains the title of the article.
+            new LinkableObjectInteraction(
+                'view',
+                'wcf.acp.article.button.viewArticle',
+                static fn (ViewableArticle|Article $article): bool => $article->canRead()
+            ),
             new SoftDeleteInteraction('core/articles/%s/soft-delete', function (ViewableArticle|Article $article): bool {
                 if (!$article->canDelete()) {
                     return false;

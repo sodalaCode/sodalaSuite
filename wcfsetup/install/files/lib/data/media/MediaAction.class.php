@@ -239,6 +239,7 @@ class MediaAction extends AbstractDatabaseObjectAction implements ISearchAction,
         if ($this->parameters['imagesOnly']) {
             $mediaList->getConditionBuilder()->add('media.isImage = ?', [1]);
         }
+        $this->addAclCondition($mediaList);
         $mediaList->sqlOrderBy = 'media.uploadTime DESC, media.mediaID DESC';
         $mediaList->sqlLimit = static::ITEMS_PER_MANAGER_DIALOG_PAGE;
         $mediaList->readObjects();
@@ -256,6 +257,52 @@ class MediaAction extends AbstractDatabaseObjectAction implements ISearchAction,
                 'mode' => $this->parameters['mode'],
             ]),
         ];
+    }
+
+    /**
+     * Restricts the list to the media files that are accessible for the active user. Users who can
+     * manage media are able to access all listed media files, see `Media::isAccessible()`.
+     */
+    private function addAclCondition(MediaList $mediaList): void
+    {
+        if (WCF::getSession()->getPermission('admin.content.cms.canManageMedia')) {
+            return;
+        }
+
+        $objectTypeID = SimpleAclHandler::getInstance()->getObjectTypeID('com.woltlab.wcf.media');
+
+        $mediaList->getConditionBuilder()->add(
+            '(
+                media.mediaID NOT IN (
+                    SELECT  objectID
+                    FROM    wcf1_acl_simple_to_group
+                    WHERE   objectTypeID = ?
+                    UNION
+                    SELECT  objectID
+                    FROM    wcf1_acl_simple_to_user
+                    WHERE   objectTypeID = ?
+                )
+                OR media.mediaID IN (
+                    SELECT  objectID
+                    FROM    wcf1_acl_simple_to_group
+                    WHERE   objectTypeID = ?
+                        AND groupID IN (?)
+                    UNION
+                    SELECT  objectID
+                    FROM    wcf1_acl_simple_to_user
+                    WHERE   objectTypeID = ?
+                        AND userID = ?
+                )
+            )',
+            [
+                $objectTypeID,
+                $objectTypeID,
+                $objectTypeID,
+                WCF::getUser()->getGroupIDs(),
+                $objectTypeID,
+                WCF::getUser()->userID,
+            ]
+        );
     }
 
     /**
@@ -564,6 +611,7 @@ class MediaAction extends AbstractDatabaseObjectAction implements ISearchAction,
                 $mediaList->getConditionBuilder()->add('media.categoryID = ?', [$this->parameters['categoryID']]);
             }
         }
+        $this->addAclCondition($mediaList);
         $mediaList->sqlOrderBy = 'media.uploadTime DESC, media.mediaID DESC';
         $mediaList->sqlLimit = static::ITEMS_PER_MANAGER_DIALOG_PAGE;
         $mediaList->sqlOffset = ($this->parameters['pageNo'] - 1) * static::ITEMS_PER_MANAGER_DIALOG_PAGE;

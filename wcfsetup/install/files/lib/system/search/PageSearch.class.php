@@ -127,6 +127,8 @@ class PageSearch extends AbstractSearchProvider
     {
         $objectTypeID = ObjectTypeCache::getInstance()
             ->getObjectTypeIDByName('com.woltlab.wcf.acl.simple', 'com.woltlab.wcf.page');
+        // The access is denied to the listed users and groups if the permissions are inverted,
+        // see `Page::isAccessible()`.
         $conditionBuilder->add('(
             wcf1_page_content.pageID NOT IN (
                 SELECT  objectID
@@ -149,7 +151,7 @@ class PageSearch extends AbstractSearchProvider
                 WHERE   objectTypeID = ?
                     AND userID = ?
             )
-        )', [
+        ) <> wcf1_page.invertPermissions', [
             $objectTypeID,
             $objectTypeID,
             $objectTypeID,
