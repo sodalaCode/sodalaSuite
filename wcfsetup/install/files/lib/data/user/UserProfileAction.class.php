@@ -70,6 +70,11 @@ class UserProfileAction extends UserAction
      */
     public function getMessagePreview()
     {
+        BBCodeHandler::getInstance()->setDisallowedBBCodes(ArrayUtil::trim(\explode(
+            ',',
+            WCF::getSession()->getPermission('user.signature.disallowedBBCodes')
+        )));
+
         $htmlInputProcessor = new HtmlInputProcessor();
         $htmlInputProcessor->process(
             $this->parameters['data']['message'],
@@ -77,10 +82,6 @@ class UserProfileAction extends UserAction
             WCF::getUser()->userID
         );
 
-        BBCodeHandler::getInstance()->setDisallowedBBCodes(ArrayUtil::trim(\explode(
-            ',',
-            WCF::getSession()->getPermission('user.signature.disallowedBBCodes')
-        )));
         $disallowedBBCodes = $htmlInputProcessor->validate();
         if (!empty($disallowedBBCodes)) {
             throw new UserInputException(
