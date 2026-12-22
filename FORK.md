@@ -57,8 +57,8 @@ These restrictions are intentional, but they may require changes to plugins or t
   for registrations. Existing accounts are not affected.
 - **Forms:** Submissions from other websites are rejected. A website that is served without HTTPS must
   not send the header `Referrer-Policy: no-referrer`.
-- **Generic updates of categories and cronjobs with JavaScript:** Only the columns that are part of the
-  form are accepted.
+- **Generic updates with JavaScript:** The action `update` is no longer available for cronjobs. For
+  categories, only the columns that are part of the form are accepted.
 - **Search for users:** It requires the permission to view the list of members and ignores the fields of
   protected profiles.
 - **Search suggestions:** A keyword is suggested after it has been searched for five times.
