@@ -5,7 +5,7 @@
  * @copyright  2001-2019 WoltLab GmbH
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-define(["require", "exports", "tslib", "../../../Ajax", "../../../Dom/Change/Listener", "../../../Language", "../../../Ui/Confirmation", "WoltLabSuite/Core/Component/Snackbar"], function (require, exports, tslib_1, Ajax, Listener_1, Language, UiConfirmation, Snackbar_1) {
+define(["require", "exports", "tslib", "../../../Ajax", "../../../Dom/Change/Listener", "../../../Language", "../../../Ui/Confirmation", "WoltLabSuite/Core/Component/Snackbar", "WoltLabSuite/Core/StringUtil"], function (require, exports, tslib_1, Ajax, Listener_1, Language, UiConfirmation, Snackbar_1, StringUtil_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.init = init;
@@ -33,7 +33,7 @@ define(["require", "exports", "tslib", "../../../Ajax", "../../../Dom/Change/Lis
             <fa-icon name="triangle-exclamation" solid></fa-icon>
           </span>`;
                     }
-                    item.innerHTML = box.name + icon;
+                    item.innerHTML = (0, StringUtil_1.escapeHTML)(box.name) + icon;
                     const sortableIndicator = document.createElement("fa-icon");
                     sortableIndicator.setIcon("up-down");
                     item.prepend(sortableIndicator);

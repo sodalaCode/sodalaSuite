@@ -55,7 +55,7 @@ async function getErrorHtml(error: ApiError): Promise<string | HTMLIFrameElement
     }
   } else {
     if (error instanceof InvalidJson) {
-      message = await error.response.clone().text();
+      message = escapeHTML(await error.response.clone().text());
     } else if (error instanceof ExpectedJson || error instanceof StatusNotOk) {
       let json: ErrorResponse | undefined = undefined;
       try {
@@ -66,27 +66,27 @@ async function getErrorHtml(error: ApiError): Promise<string | HTMLIFrameElement
 
       if (json && Core.isPlainObject(json) && Object.keys(json).length > 0) {
         if (json.returnValues && json.returnValues.description) {
-          details += `<br><p>Description:</p><p>${json.returnValues.description}</p>`;
+          details += `<br><p>Description:</p><p>${escapeHTML(json.returnValues.description)}</p>`;
         }
 
         if (json.file && json.line) {
-          details += `<br><p>File:</p><p>${json.file} in line ${json.line}</p>`;
+          details += `<br><p>File:</p><p>${escapeHTML(json.file)} in line ${json.line}</p>`;
         }
 
         if (json.exception) {
           details += `<br>Exception: <div style="white-space: pre;">${escapeHTML(json.exception)}</div>`;
         } else if (json.stacktrace) {
-          details += `<br><p>Stacktrace:</p><p>${json.stacktrace}</p>`;
+          details += `<br><p>Stacktrace:</p><pre>${escapeHTML(json.stacktrace)}</pre>`;
         } else if (json.exceptionID) {
-          details += `<br><p>Exception ID: <code>${json.exceptionID}</code></p>`;
+          details += `<br><p>Exception ID: <code>${escapeHTML(json.exceptionID)}</code></p>`;
         }
 
         message = json.message;
 
         if (json.previous) {
           json.previous.forEach((previous) => {
-            details += `<hr><p>${previous.message}</p>`;
-            details += `<br><p>Stacktrace</p><p>${previous.stacktrace}</p>`;
+            details += `<hr><p>${escapeHTML(previous.message)}</p>`;
+            details += `<br><p>Stacktrace</p><pre>${escapeHTML(previous.stacktrace)}</pre>`;
           });
         }
       } else if (json === undefined) {

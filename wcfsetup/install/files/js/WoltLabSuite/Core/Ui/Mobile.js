@@ -245,9 +245,12 @@ define(["require", "exports", "tslib", "focus-trap", "../Core", "../Dom/Change/L
             if (button.classList.contains("active")) {
                 item.className = "active";
             }
-            const label = button.querySelector("span:not(.icon)");
-            item.innerHTML = `<a href="#">${label.textContent}</a>`;
-            item.children[0].addEventListener("click", function (event) {
+            const label = button.querySelector("span:not(.icon)") ?? button;
+            const link = document.createElement("a");
+            link.href = "#";
+            link.textContent = label.textContent;
+            item.append(link);
+            link.addEventListener("click", function (event) {
                 event.preventDefault();
                 event.stopPropagation();
                 if (button.nodeName === "A") {

@@ -12,6 +12,7 @@ import * as Language from "../../../Language";
 import * as UiConfirmation from "../../../Ui/Confirmation";
 import { AjaxCallbackSetup } from "../../../Ajax/Data";
 import { showDefaultSuccessSnackbar } from "WoltLabSuite/Core/Component/Snackbar";
+import { escapeHTML } from "WoltLabSuite/Core/StringUtil";
 
 interface AjaxResponse {
   actionName: string;
@@ -47,7 +48,7 @@ class AcpUiPageBoxOrder {
           </span>`;
         }
 
-        item.innerHTML = box.name + icon;
+        item.innerHTML = escapeHTML(box.name) + icon;
 
         const sortableIndicator = document.createElement("fa-icon");
         sortableIndicator.setIcon("up-down");

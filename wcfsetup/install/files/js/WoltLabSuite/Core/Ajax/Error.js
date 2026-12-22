@@ -39,7 +39,7 @@ define(["require", "exports", "tslib", "../Component/Dialog", "../Core", "../Lan
         }
         else {
             if (error instanceof InvalidJson) {
-                message = await error.response.clone().text();
+                message = (0, StringUtil_1.escapeHTML)(await error.response.clone().text());
             }
             else if (error instanceof ExpectedJson || error instanceof StatusNotOk) {
                 let json = undefined;
@@ -51,25 +51,25 @@ define(["require", "exports", "tslib", "../Component/Dialog", "../Core", "../Lan
                 }
                 if (json && Core.isPlainObject(json) && Object.keys(json).length > 0) {
                     if (json.returnValues && json.returnValues.description) {
-                        details += `<br><p>Description:</p><p>${json.returnValues.description}</p>`;
+                        details += `<br><p>Description:</p><p>${(0, StringUtil_1.escapeHTML)(json.returnValues.description)}</p>`;
                     }
                     if (json.file && json.line) {
-                        details += `<br><p>File:</p><p>${json.file} in line ${json.line}</p>`;
+                        details += `<br><p>File:</p><p>${(0, StringUtil_1.escapeHTML)(json.file)} in line ${json.line}</p>`;
                     }
                     if (json.exception) {
                         details += `<br>Exception: <div style="white-space: pre;">${(0, StringUtil_1.escapeHTML)(json.exception)}</div>`;
                     }
                     else if (json.stacktrace) {
-                        details += `<br><p>Stacktrace:</p><p>${json.stacktrace}</p>`;
+                        details += `<br><p>Stacktrace:</p><pre>${(0, StringUtil_1.escapeHTML)(json.stacktrace)}</pre>`;
                     }
                     else if (json.exceptionID) {
-                        details += `<br><p>Exception ID: <code>${json.exceptionID}</code></p>`;
+                        details += `<br><p>Exception ID: <code>${(0, StringUtil_1.escapeHTML)(json.exceptionID)}</code></p>`;
                     }
                     message = json.message;
                     if (json.previous) {
                         json.previous.forEach((previous) => {
-                            details += `<hr><p>${previous.message}</p>`;
-                            details += `<br><p>Stacktrace</p><p>${previous.stacktrace}</p>`;
+                            details += `<hr><p>${(0, StringUtil_1.escapeHTML)(previous.message)}</p>`;
+                            details += `<br><p>Stacktrace</p><pre>${(0, StringUtil_1.escapeHTML)(previous.stacktrace)}</pre>`;
                         });
                     }
                 }
