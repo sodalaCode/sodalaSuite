@@ -22,6 +22,7 @@ use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\UserInputException;
 use wcf\system\html\input\HtmlInputProcessor;
+use wcf\system\html\metacode\converter\UrlMetacodeConverter;
 use wcf\system\html\upcast\HtmlUpcastProcessor;
 use wcf\system\language\LanguageFactory;
 use wcf\system\page\handler\ILookupPageHandler;
@@ -493,6 +494,10 @@ class BoxAddForm extends AbstractForm
 
             if (empty($this->externalURL)) {
                 throw new UserInputException('externalURL');
+            }
+
+            if (!UrlMetacodeConverter::hasAllowedScheme($this->externalURL)) {
+                throw new UserInputException('externalURL', 'invalid');
             }
         } else {
             $this->linkPageID = $this->linkPageObjectID = 0;

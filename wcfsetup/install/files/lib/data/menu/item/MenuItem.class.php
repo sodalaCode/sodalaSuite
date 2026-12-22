@@ -8,6 +8,7 @@ use wcf\data\page\Page;
 use wcf\data\page\PageCache;
 use wcf\system\application\ApplicationHandler;
 use wcf\system\exception\ImplementationException;
+use wcf\system\html\metacode\converter\UrlMetacodeConverter;
 use wcf\system\page\handler\ILookupPageHandler;
 use wcf\system\page\handler\IMenuPageHandler;
 use wcf\system\WCF;
@@ -102,7 +103,9 @@ class MenuItem extends DatabaseObject implements ITitledObject
         if ($this->pageID) {
             return $this->appendUrlParameters($this->getPage()->getLink());
         } else {
-            return WCF::getLanguage()->get($this->externalURL);
+            $url = WCF::getLanguage()->get($this->externalURL);
+
+            return UrlMetacodeConverter::hasAllowedScheme($url) ? $url : '';
         }
     }
 
