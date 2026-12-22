@@ -13,7 +13,6 @@ use GuzzleHttp\RequestOptions;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use ValueError;
-use wcf\system\io\http\RedirectGuard;
 use wcf\system\io\HttpFactory;
 use wcf\system\language\LanguageFactory;
 use wcf\system\message\unfurl\exception\DownloadFailed;
@@ -392,13 +391,9 @@ final class UnfurlResponse
     {
         if (!self::$httpClient) {
             self::$httpClient = HttpFactory::makeClient([
-                RequestOptions::TIMEOUT => 10,
-                RequestOptions::STREAM => true,
+                ...HttpFactory::getOptionsForUntrustedUrls(10, self::MAX_SIZE),
                 RequestOptions::HEADERS => [
                     'user-agent' => HttpFactory::getDefaultUserAgent("URL Unfurling; like Twitterbot"),
-                ],
-                RequestOptions::ALLOW_REDIRECTS => [
-                    'on_redirect' => new RedirectGuard(),
                 ],
             ]);
         }

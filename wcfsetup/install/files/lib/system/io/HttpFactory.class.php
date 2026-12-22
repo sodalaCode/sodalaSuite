@@ -4,9 +4,12 @@ namespace wcf\system\io;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
+use GuzzleHttp\HandlerStack;
 use GuzzleHttp\RequestOptions;
 use InvalidArgumentException;
 use Psr\Http\Client\ClientInterface as PsrClientInterface;
+use wcf\system\io\http\RedirectGuard;
+use wcf\system\io\http\UntrustedUrlMiddleware;
 use wcf\system\Regex;
 
 /**
@@ -71,6 +74,31 @@ final class HttpFactory
         return static::makeClient([
             RequestOptions::TIMEOUT => $timeout,
         ]);
+    }
+
+    /**
+     * Returns the options for a HTTP client that is used to access urls that are
+     * controlled by users.
+     *
+     * The client refuses to connect to internal addresses and to follow redirects
+     * to non-standard ports. The transfer is aborted if the response is larger
+     * than `$maximumSize` bytes or takes longer than `$timeout` seconds in total.
+     *
+     * @return array<string, mixed>
+     * @since 6.2
+     */
+    public static function getOptionsForUntrustedUrls(float $timeout, int $maximumSize): array
+    {
+        $handler = HandlerStack::create();
+        $handler->push(new UntrustedUrlMiddleware($maximumSize));
+
+        return [
+            'handler' => $handler,
+            RequestOptions::TIMEOUT => $timeout,
+            RequestOptions::ALLOW_REDIRECTS => [
+                'on_redirect' => new RedirectGuard(),
+            ],
+        ];
     }
 
     /**

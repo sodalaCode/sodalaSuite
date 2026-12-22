@@ -21,6 +21,11 @@ use wcf\system\WCF;
  */
 final class RegisterServiceWorkerAction implements RequestHandlerInterface
 {
+    /**
+     * Maximum number of subscriptions per user.
+     */
+    private const MAXIMUM_SUBSCRIPTIONS = 25;
+
     #[\Override]
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -75,6 +80,16 @@ final class RegisterServiceWorkerAction implements RequestHandlerInterface
                 return new EmptyResponse();
             }
         }
+
+        // Every subscription causes a request for each notification. Discard the oldest
+        // ones, because browsers do not reliably report expired subscriptions.
+        $workerIDs = $serviceWorkerList->getObjectIDs();
+        \sort($workerIDs);
+        $obsoleteWorkerIDs = \array_slice($workerIDs, 0, -(self::MAXIMUM_SUBSCRIPTIONS - 1));
+        if ($obsoleteWorkerIDs !== []) {
+            ServiceWorkerEditor::deleteAll($obsoleteWorkerIDs);
+        }
+
         ServiceWorkerEditor::fastCreate([
             'userID' => WCF::getUser()->userID,
             'endpoint' => $parameters['endpoint'],

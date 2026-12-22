@@ -25,6 +25,11 @@ use wcf\util\StringUtil;
 class HtmlInputNodeProcessor extends AbstractHtmlNodeProcessor
 {
     /**
+     * Maximum number of links per message that are converted into a preview.
+     */
+    private const MAXIMUM_UNFURLED_LINKS = 50;
+
+    /**
      * list of allowed CSS class names per tag name
      * @var array<string, string|string[]>
      */
@@ -873,9 +878,15 @@ class HtmlInputNodeProcessor extends AbstractHtmlNodeProcessor
 
         $isWorkerAction = \class_exists(AbstractWorker::class, false);
         if (MODULE_URL_UNFURLING && !$isWorkerAction) {
+            $unfurledLinks = 0;
             foreach ($this->plainLinks as $plainLink) {
-                if ($plainLink->isPristine()) {
+                if ($plainLink->isPristine() && $plainLink->isStandalone()) {
                     HtmlNodeUnfurlLink::setUnfurl($plainLink);
+
+                    // Every link causes a request to the target.
+                    if (++$unfurledLinks === self::MAXIMUM_UNFURLED_LINKS) {
+                        break;
+                    }
                 }
             }
         }

@@ -10,7 +10,6 @@ use Laminas\Diactoros\Response\RedirectResponse;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\SystemException;
 use wcf\system\io\File;
-use wcf\system\io\http\RedirectGuard;
 use wcf\system\io\HttpFactory;
 use wcf\system\WCF;
 use wcf\util\CryptoUtil;
@@ -64,13 +63,9 @@ final class ImageProxyAction extends AbstractAction
     private function getHttpClient(): ClientInterface
     {
         return HttpFactory::makeClient([
-            RequestOptions::TIMEOUT => 10,
-            RequestOptions::STREAM => true,
+            ...HttpFactory::getOptionsForUntrustedUrls(10, self::MAX_SIZE),
             RequestOptions::HEADERS => [
                 'user-agent' => HttpFactory::getDefaultUserAgent("Image Proxy"),
-            ],
-            RequestOptions::ALLOW_REDIRECTS => [
-                'on_redirect' => new RedirectGuard(),
             ],
         ]);
     }
