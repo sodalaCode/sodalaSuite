@@ -9,6 +9,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use wcf\form\IForm;
 use wcf\http\attribute\DisableXsrfCheck;
 use wcf\http\error\XsrfValidationFailedHandler;
+use wcf\system\application\ApplicationHandler;
 use wcf\system\request\Request;
 use wcf\system\request\RequestHandler;
 use wcf\system\WCF;
@@ -84,8 +85,40 @@ final class Xsrf implements MiddlewareInterface
      */
     private function isCrossSiteFormSubmission(ServerRequestInterface $request, Request $activeRequest): bool
     {
-        return \is_subclass_of($activeRequest->getClassName(), IForm::class)
-            && $request->getHeaderLine('sec-fetch-site') === 'cross-site';
+        if (!\is_subclass_of($activeRequest->getClassName(), IForm::class)) {
+            return false;
+        }
+
+        $fetchSite = $request->getHeaderLine('sec-fetch-site');
+        if ($fetchSite === 'cross-site') {
+            return true;
+        } elseif ($fetchSite === 'same-origin' || $fetchSite === 'none') {
+            return false;
+        }
+
+        // `sec-fetch-site` is not sent to insecure origins and by older browsers. Foreign websites
+        // can be `same-site` too, for example if every customer of a host is given a subdomain.
+        $origin = $request->getHeaderLine('origin');
+        if ($origin === '') {
+            return $fetchSite !== '';
+        }
+
+        // The scheme and the port could have been altered by a reverse proxy.
+        $host = \parse_url($origin, \PHP_URL_HOST);
+        if (!\is_string($host)) {
+            return true;
+        }
+
+        $permittedHosts = [$request->getUri()->getHost()];
+        foreach (ApplicationHandler::getInstance()->getApplications() as $application) {
+            $permittedHosts[] = $application->domainName;
+        }
+
+        return !\in_array(
+            \mb_strtolower($host),
+            \array_map(\mb_strtolower(...), $permittedHosts),
+            true
+        );
     }
 
     private function controllerRequiresXsrfCheck(Request $request): bool
