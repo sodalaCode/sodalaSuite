@@ -7,6 +7,7 @@ use wcf\form\AbstractForm;
 use wcf\system\cache\builder\StyleCacheBuilder;
 use wcf\system\exception\SystemException;
 use wcf\system\exception\UserInputException;
+use wcf\system\io\Tar;
 use wcf\system\package\PackageArchive;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
@@ -124,10 +125,37 @@ class StyleImportForm extends AbstractForm
         }
 
         try {
+            $this->validateTemplates();
+
             $this->style = StyleEditor::import($this->source['tmp_name']);
+        } catch (UserInputException $e) {
+            @\unlink($this->source['tmp_name']);
+            throw $e;
         } catch (\Exception $e) {
             @\unlink($this->source['tmp_name']);
             throw new UserInputException('source', 'importFailed');
+        }
+    }
+
+    /**
+     * Templates are able to execute arbitrary code, therefore a style that includes
+     * templates can only be imported by users that are permitted to manage templates.
+     */
+    private function validateTemplates(): void
+    {
+        if (WCF::getSession()->getPermission('admin.template.canManageTemplate')) {
+            return;
+        }
+
+        $tar = new Tar($this->source['tmp_name']);
+        try {
+            $data = StyleEditor::readStyleData($tar);
+        } finally {
+            $tar->close();
+        }
+
+        if (!empty($data['templates'])) {
+            throw new UserInputException('source', 'templatesNoPermission');
         }
     }
 
