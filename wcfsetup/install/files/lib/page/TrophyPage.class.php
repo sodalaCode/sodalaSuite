@@ -171,7 +171,9 @@ class TrophyPage extends MultipleLinkPage
         parent::initObjectList();
 
         $this->objectList->getConditionBuilder()->add('user_trophy.trophyID = ?', [$this->trophy->getObjectID()]);
-        $canViewTrophyDefaultValue = UserOptionCacheBuilder::getInstance()->getData()['options']['canViewTrophies']->defaultValue;
+        $canViewTrophyDefaultValue = \intval(
+            UserOptionCacheBuilder::getInstance()->getData()['options']['canViewTrophies']->defaultValue
+        );
         $canViewTrophiesOptionID = User::getUserOptionID('canViewTrophies');
 
         if (!WCF::getUser()->userID) {

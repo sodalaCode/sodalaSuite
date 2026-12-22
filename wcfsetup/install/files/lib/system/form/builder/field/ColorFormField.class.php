@@ -58,7 +58,7 @@ final class ColorFormField extends AbstractFormField implements IImmutableFormFi
             }
         } else {
             // @see StyleAddForm::readFormParameters()
-            if (!\preg_match('~rgba\(\d{1,3}, ?\d{1,3}, ?\d{1,3}, ?(1|1\.00?|0|0?\.[0-9]{1,2})\)~', $this->getValue())) {
+            if (!\preg_match('~^rgba\(\d{1,3}, ?\d{1,3}, ?\d{1,3}, ?(1|1\.00?|0|0?\.[0-9]{1,2})\)$~D', $this->getValue())) {
                 $this->addValidationError(new FormFieldValidationError(
                     'invalid',
                     'wcf.style.colorPicker.error.invalidColor'
