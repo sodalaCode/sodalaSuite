@@ -220,6 +220,12 @@ abstract class AbstractDatabaseObjectAction implements IDatabaseObjectAction, ID
         // which embeds them verbatim into the query as column names. Any other
         // action may use these parameters for something entirely different.
         if (\in_array($this->getActionName(), ['create', 'update'], true)) {
+            // The counters can alter any column too, but they are ignored by the
+            // validation methods, because they are for internal use only.
+            if (isset($this->parameters['counters'])) {
+                throw new UserInputException('counters');
+            }
+
             foreach (['data', 'counters'] as $parameterName) {
                 if (!isset($this->parameters[$parameterName]) || !\is_array($this->parameters[$parameterName])) {
                     continue;
@@ -230,6 +236,15 @@ abstract class AbstractDatabaseObjectAction implements IDatabaseObjectAction, ID
                         throw new UserInputException($parameterName);
                     }
                 }
+            }
+
+            // The default implementations of `validateCreate()` and `validateUpdate()`
+            // check nothing but the permission, although every submitted column is
+            // written to the database. Requests are therefore rejected unless the
+            // class implements its own validation.
+            $validator = new \ReflectionMethod($this, 'validate' . \ucfirst($this->getActionName()));
+            if ($validator->class === self::class) {
+                throw new PermissionDeniedException();
             }
         }
 

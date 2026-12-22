@@ -382,6 +382,12 @@ class MediaAction extends AbstractDatabaseObjectAction implements ISearchAction,
             }
         }
 
+        // The other columns are managed by the server, for example `fileHash` is a part of the path.
+        $this->parameters['data'] = \array_intersect_key(
+            $this->parameters['data'] ?? [],
+            \array_flip(['captionEnableHtml', 'categoryID', 'isMultilingual', 'languageID'])
+        );
+
         $this->readInteger('categoryID', true, 'data');
         $this->readInteger('languageID', true, 'data');
         $this->readBoolean('isMultilingual', true, 'data');
