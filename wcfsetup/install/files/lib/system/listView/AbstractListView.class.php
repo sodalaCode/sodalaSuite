@@ -358,8 +358,11 @@ abstract class AbstractListView
      */
     public function countItems(): int
     {
+        // Initializing the object list already counts the items if the page number must be validated.
+        $objectList = $this->getObjectList();
+
         if (!isset($this->objectCount)) {
-            $this->objectCount = $this->getObjectList()->countObjects();
+            $this->objectCount = $objectList->countObjects();
             if ($this->getFixedNumberOfItems() && $this->getFixedNumberOfItems() < $this->objectCount) {
                 $this->objectCount = $this->getFixedNumberOfItems();
             }
