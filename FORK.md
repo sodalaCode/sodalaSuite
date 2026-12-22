@@ -30,6 +30,30 @@ git log 09ea8620b7..
 - Plugins that call the actions `create` or `update` of a class based on `AbstractDatabaseObjectAction`
   with JavaScript have to implement `validateCreate()` or `validateUpdate()`. The generic validation is
   no longer sufficient, because it does not check the submitted data.
+- Import the language files `wcfsetup/install/lang/*.xml` again in the ACP. New phrases are not added
+  otherwise.
+- Delete the file `proxy_sourcemap.php` in the directory of the installation. It is no longer used.
+
+## Changed behavior
+
+These restrictions are intentional, but they may require changes to plugins or to existing content:
+
+- **Templates and phrases:** The variable `$__wcf` provides a limited set of methods. For example,
+  `$__wcf->getDB()` and `$__wcf->getTPL()` are not available.
+- **Grid views and list views:** They are not accessible unless the class implements `isAccessible()`.
+- **HTML in descriptions, notices, captions and online markings:** Scripts, forms, embedded pages and
+  similar content are removed from the output. Ads and boxes of the type HTML are not affected.
+- **SVG and XML files:** Files with active content cannot be uploaded and are skipped during the import
+  of a style. The web server must permit the directive `Header` in `.htaccess` files if the module
+  `mod_headers` is enabled.
+- **Media files:** Files other than images are not accessible for guests if a login is required or
+  while the website is offline.
+- **Administrators with a connected account:** They have to enable multi-factor authentication before
+  they are able to use the ACP.
+- **Contact form:** Registered users cannot change their name and their email address.
+- **Push notifications:** Only the services of the browser vendors are accepted.
+- **Paid subscriptions:** Groups with administrative permissions are not assigned.
+- **Lost passwords:** Links that have been sent before the update are invalid.
 
 ## Development
 
