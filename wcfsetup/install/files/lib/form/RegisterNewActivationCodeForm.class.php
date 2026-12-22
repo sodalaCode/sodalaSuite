@@ -19,6 +19,7 @@ use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
 use wcf\util\HeaderUtil;
+use wcf\util\UserRegistrationUtil;
 
 /**
  * Shows the new activation code form.
@@ -153,7 +154,14 @@ final class RegisterNewActivationCodeForm extends AbstractFormBuilderForm
         }
 
         if (\mb_strtolower($value) != \mb_strtolower($this->user->email)) {
-            if (User::getUserByEmail($value)->userID) {
+            if (!UserRegistrationUtil::isValidEmail($value)) {
+                $formField->addValidationError(
+                    new FormFieldValidationError(
+                        'invalid',
+                        'wcf.user.email.error.invalid'
+                    )
+                );
+            } elseif (User::getUserByEmail($value)->userID) {
                 $formField->addValidationError(
                     new FormFieldValidationError(
                         'notUnique',
