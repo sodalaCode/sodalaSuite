@@ -230,6 +230,15 @@ final class ApplicationHandler extends SingletonFactory
             return false;
         }
 
+        // The host has no meaning for schemes that are not hierarchical, for example
+        // `javascript://example.com/%0aalert(1)` is a comment followed by code.
+        if (
+            isset($components['scheme'])
+            && !\in_array(\strtolower($components['scheme']), ['http', 'https'], true)
+        ) {
+            return false;
+        }
+
         $host = $components['host'] ?? '';
 
         // Relative URLs are internal.
