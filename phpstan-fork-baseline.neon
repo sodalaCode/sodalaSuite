@@ -1,0 +1,121 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Dead catch \- TypeError is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: wcfsetup/install/files/lib/action/GridViewFilterAction.class.php
+
+		-
+			message: '#^Dead catch \- TypeError is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: wcfsetup/install/files/lib/action/ListViewFilterAction.class.php
+
+		-
+			message: '#^Method wcf\\data\\category\\AbstractDecoratedCategory\:\:getCategory\(\) should return static\(wcf\\data\\category\\AbstractDecoratedCategory\<TCategory of wcf\\data\\category\\Category \= wcf\\data\\category\\Category\>\)\|null but returns static\(wcf\\data\\category\\AbstractDecoratedCategory\<wcf\\data\\category\\Category\>\)\.$#'
+			identifier: return.type
+			count: 1
+			path: wcfsetup/install/files/lib/data/category/AbstractDecoratedCategory.class.php
+
+		-
+			message: '#^Property wcf\\data\\category\\AbstractDecoratedCategory\<TCategory of wcf\\data\\category\\Category \= wcf\\data\\category\\Category\>\:\:\$parentCategory \(static\(wcf\\data\\category\\AbstractDecoratedCategory\<TCategory of wcf\\data\\category\\Category \= wcf\\data\\category\\Category\>\)\|null\) does not accept static\(wcf\\data\\category\\AbstractDecoratedCategory\<wcf\\data\\category\\Category\>\)\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: wcfsetup/install/files/lib/data/category/AbstractDecoratedCategory.class.php
+
+		-
+			message: '#^Call to function assert\(\) with true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: wcfsetup/install/files/lib/system/background/job/TolerantCacheRebuildBackgroundJob.class.php
+
+		-
+			message: '#^Instanceof between wcf\\system\\cache\\tolerant\\AbstractTolerantCache\<array\|object\> and wcf\\system\\cache\\tolerant\\AbstractTolerantCache will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: wcfsetup/install/files/lib/system/background/job/TolerantCacheRebuildBackgroundJob.class.php
+
+		-
+			message: '#^Method wcf\\system\\background\\job\\TolerantCacheRebuildBackgroundJob\:\:__construct\(\) has parameter \$cacheClass with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: wcfsetup/install/files/lib/system/background/job/TolerantCacheRebuildBackgroundJob.class.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: wcfsetup/install/files/lib/system/bbcode/HtmlBBCodeParser.class.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: wcfsetup/install/files/lib/system/captcha/RecaptchaHandler.class.php
+
+		-
+			message: '#^Call to function assert\(\) with true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: wcfsetup/install/files/lib/system/cli/command/WorkerCLICommand.class.php
+
+		-
+			message: '#^Instanceof between wcf\\system\\cache\\runtime\\AbstractRuntimeCache and wcf\\system\\cache\\runtime\\AbstractRuntimeCache will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: wcfsetup/install/files/lib/system/cli/command/WorkerCLICommand.class.php
+
+		-
+			message: '#^Function woltlab_mysql_reset_connection not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: wcfsetup/install/files/lib/system/database/MySQLDatabase.class.php
+
+		-
+			message: '#^Property wcf\\system\\email\\mime\\AbstractMultipartMimePart\:\:\$parts \(SplObjectStorage\<wcf\\system\\email\\mime\\AbstractMimePart, mixed\>\) does not accept SplObjectStorage\<object, mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: wcfsetup/install/files/lib/system/email/mime/AbstractMultipartMimePart.class.php
+
+		-
+			message: '#^Expression in empty\(\) is always falsy\.$#'
+			identifier: empty.expr
+			count: 1
+			path: wcfsetup/install/files/lib/system/form/builder/FormDocument.class.php
+
+		-
+			message: '#^Expression in empty\(\) is always falsy\.$#'
+			identifier: empty.expr
+			count: 1
+			path: wcfsetup/install/files/lib/system/form/builder/container/FormContainer.class.php
+
+		-
+			message: '#^Method wcf\\system\\form\\builder\\field\\wysiwyg\\WysiwygFormField\:\:getHtmlInputProcessor\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: wcfsetup/install/files/lib/system/form/builder/field/wysiwyg/WysiwygFormField.class.php
+
+		-
+			message: '#^Access to an undefined property wcf\\data\\paid\\subscription\\transaction\\log\\PaidSubscriptionTransactionLog\:\:\$subscriptionTitle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: wcfsetup/install/files/lib/system/gridView/admin/PaidSubscriptionTransactionLogGridView.class.php
+
+		-
+			message: '#^Variable \$descriptions might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: wcfsetup/install/files/lib/system/package/plugin/CronjobPackageInstallationPlugin.class.php
+
+		-
+			message: '#^Expression in empty\(\) is always falsy\.$#'
+			identifier: empty.expr
+			count: 1
+			path: wcfsetup/install/files/lib/system/user/multifactor/totp/DeviceNode.class.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: wcfsetup/install/files/lib/util/StringUtil.class.php

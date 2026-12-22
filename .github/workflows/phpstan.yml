@@ -1,0 +1,37 @@
+name: PHPStan
+
+on:
+  push:
+    branches:
+    - "6.2"
+    - "6.3"
+    paths:
+    - '**.php'
+    - composer.lock
+    - 'phpstan*.neon'
+    - .github/workflows/phpstan.yml
+  pull_request:
+    paths:
+    - '**.php'
+    - composer.lock
+    - 'phpstan*.neon'
+    - .github/workflows/phpstan.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  phpstan:
+    name: "Static analysis"
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+    - run: composer install --no-interaction --no-progress
+    # The result is annotated in the diff. Rebuild the baseline by adding
+    # `--generate-baseline=phpstan-fork-baseline.neon` to the command.
+    - run: vendor/bin/phpstan analyse -c phpstan-fork.neon --no-progress --memory-limit=2G

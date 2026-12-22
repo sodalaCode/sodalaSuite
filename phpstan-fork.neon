@@ -1,0 +1,8 @@
+# Configuration for the workflow `phpstan.yml`: the settings of upstream and an additional baseline.
+includes:
+    - phpstan.neon
+    - phpstan-fork-baseline.neon
+
+parameters:
+    # Errors that have been fixed by upstream must not fail the check after a merge.
+    reportUnmatchedIgnoredErrors: false
