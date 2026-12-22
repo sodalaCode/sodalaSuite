@@ -75,13 +75,15 @@ class TimeCondition extends AbstractMultipleFieldsCondition implements IContentC
     {
         $start = WCF::getLanguage()->get('wcf.date.period.start');
         $end = WCF::getLanguage()->get('wcf.date.period.end');
+        $startTime = StringUtil::encodeHTML($this->startTime);
+        $endTime = StringUtil::encodeHTML($this->endTime);
 
         return <<<HTML
 <dl>
 	<dt>{$this->getLabel('time')}</dt>
 	<dd>
-		<input type="datetime" data-ignore-timezone="1" data-time-only="1" id="startTime" name="startTime" value="{$this->startTime}" placeholder="{$start}">
-		<input type="datetime" data-ignore-timezone="1" data-time-only="1" id="endTime" name="endTime" value="{$this->endTime}" placeholder="{$end}">
+		<input type="datetime" data-ignore-timezone="1" data-time-only="1" id="startTime" name="startTime" value="{$startTime}" placeholder="{$start}">
+		<input type="datetime" data-ignore-timezone="1" data-time-only="1" id="endTime" name="endTime" value="{$endTime}" placeholder="{$end}">
 		{$this->getDescriptionElement('time')}
 		{$this->getErrorMessageElement('time')}
 	</dd>

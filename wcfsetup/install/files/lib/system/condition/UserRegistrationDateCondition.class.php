@@ -8,6 +8,7 @@ use wcf\data\user\User;
 use wcf\data\user\UserList;
 use wcf\system\exception\UserInputException;
 use wcf\system\WCF;
+use wcf\util\StringUtil;
 
 /**
  * Condition implementation for the registration date of a user.
@@ -141,10 +142,12 @@ class UserRegistrationDateCondition extends AbstractSingleFieldCondition impleme
     {
         $start = WCF::getLanguage()->get('wcf.date.period.start');
         $end = WCF::getLanguage()->get('wcf.date.period.end');
+        $registrationDateStart = StringUtil::encodeHTML($this->registrationDateStart);
+        $registrationDateEnd = StringUtil::encodeHTML($this->registrationDateEnd);
 
         return <<<HTML
-<input type="date" id="registrationDateStart" name="registrationDateStart" value="{$this->registrationDateStart}" placeholder="{$start}">
-<input type="date" id="registrationDateEnd" name="registrationDateEnd" value="{$this->registrationDateEnd}" placeholder="{$end}">
+<input type="date" id="registrationDateStart" name="registrationDateStart" value="{$registrationDateStart}" placeholder="{$start}">
+<input type="date" id="registrationDateEnd" name="registrationDateEnd" value="{$registrationDateEnd}" placeholder="{$end}">
 HTML;
     }
 
