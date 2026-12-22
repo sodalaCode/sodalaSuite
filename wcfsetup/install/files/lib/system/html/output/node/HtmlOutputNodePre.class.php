@@ -24,8 +24,8 @@ class HtmlOutputNodePre extends AbstractHtmlOutputNode
     protected $tagName = 'pre';
 
     /**
-     * already used ids for line numbers to prevent duplicate ids in the output
-     * @var string[]
+     * number of code blocks per id, used to prevent duplicate ids in the output
+     * @var array<string, int>
      */
     private static $codeIDs = [];
 
@@ -273,15 +273,13 @@ class HtmlOutputNodePre extends AbstractHtmlOutputNode
      */
     protected function getCodeID($prefix, $code)
     {
-        $i = -1;
-        // find an unused codeID
-        do {
-            $codeID = $prefix . \mb_substr(\sha1($code), 0, 6) . (++$i ? '_' . $i : '');
-        } while (isset(self::$codeIDs[$codeID]));
+        $baseID = $prefix . \substr(\sha1($code), 0, 6);
 
-        // mark codeID as used
-        self::$codeIDs[$codeID] = true;
+        // Count the identical code blocks instead of probing for an unused id,
+        // the latter has a quadratic runtime.
+        $i = self::$codeIDs[$baseID] ?? 0;
+        self::$codeIDs[$baseID] = $i + 1;
 
-        return $codeID;
+        return $baseID . ($i ? '_' . $i : '');
     }
 }
