@@ -73,7 +73,7 @@ class ContactRecipientAddForm extends AbstractFormBuilderForm
                 ->required(),
             $emailFormField,
             ShowOrderFormField::create()
-                ->options($this->getContactRecipient()),
+                ->options($this->getContactRecipient(), labelLanguageItems: false),
             BooleanFormField::create('isDisabled')
                 ->label('wcf.acp.contact.recipient.isDisabled'),
         ]);

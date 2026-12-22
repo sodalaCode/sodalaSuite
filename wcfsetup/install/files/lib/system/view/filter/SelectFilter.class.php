@@ -40,7 +40,7 @@ class SelectFilter extends AbstractFilter
             ->label($this->languageItem)
             ->options(
                 $this->encodeLabels($this->options, $this->labelLanguageItems),
-                labelLanguageItems: $this->labelLanguageItems
+                labelLanguageItems: false
             );
     }
 

@@ -72,7 +72,7 @@ class ReactionTypeAddForm extends AbstractFormBuilderForm
                     ->languageItemPattern('wcf.reactionType.title\d+'),
                 ShowOrderFormField::create()
                     ->required()
-                    ->options($this->getReactionTypes()),
+                    ->options($this->getReactionTypes(), labelLanguageItems: false),
                 BooleanFormField::create('isAssignable')
                     ->label('wcf.acp.reactionType.isAssignable')
                     ->description('wcf.acp.reactionType.isAssignable.description')

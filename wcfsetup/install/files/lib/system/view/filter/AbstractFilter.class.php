@@ -43,8 +43,9 @@ abstract class AbstractFilter implements IViewFilter
 
     /**
      * Encodes the plain text labels of the options, because the form fields output string labels as
-     * HTML. Names of phrases are left untouched if they are going to be resolved by the form field
-     * and the labels derived from objects are already encoded by it.
+     * HTML. Names of phrases are resolved here and must not be resolved again by the form field: The
+     * title of an object could be the name of a phrase, whose content is controlled by users. The
+     * labels derived from objects are encoded by the form field.
      *
      * @param array<string|int, mixed> $options
      * @return array<string|int, mixed>
@@ -57,7 +58,7 @@ abstract class AbstractFilter implements IViewFilter
             }
 
             if ($labelLanguageItems && \preg_match('~^([a-zA-Z0-9-_]+\.){2,}[a-zA-Z0-9-_]+$~', $label)) {
-                return $label;
+                $label = StringUtil::decodeHTML(WCF::getLanguage()->getDynamicVariable($label));
             }
 
             return StringUtil::encodeHTML($label);

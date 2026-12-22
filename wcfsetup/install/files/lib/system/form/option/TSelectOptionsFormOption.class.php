@@ -39,6 +39,6 @@ trait TSelectOptionsFormOption
             $selectOptions[$selectOption['key']] = StringUtil::encodeHTML($value);
         }
 
-        $formField->options($selectOptions);
+        $formField->options($selectOptions, labelLanguageItems: false);
     }
 }

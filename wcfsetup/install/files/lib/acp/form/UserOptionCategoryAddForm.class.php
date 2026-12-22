@@ -62,7 +62,7 @@ class UserOptionCategoryAddForm extends AbstractFormBuilderForm
                         ->i18nRequired()
                         ->languageItemPattern('wcf.user.option.category.(category\d+|[\w\.]+)'),
                     ShowOrderFormField::create()
-                        ->options($this->getCategories()),
+                        ->options($this->getCategories(), labelLanguageItems: false),
                 ]),
         ]);
     }

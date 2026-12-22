@@ -56,7 +56,7 @@ final class ModerationQueueAssignUserAction extends AbstractModerationAction
                     'none' => WCF::getLanguage()->get('wcf.moderation.assignedUser.nobody'),
                     'me' => StringUtil::encodeHTML(WCF::getUser()->username),
                     'other' => WCF::getLanguage()->get('wcf.moderation.assignedUser.other'),
-                ])
+                ], labelLanguageItems: false)
                 ->value(
                     match ($moderationQueue?->assignedUserID) {
                         WCF::getUser()->userID => 'me',

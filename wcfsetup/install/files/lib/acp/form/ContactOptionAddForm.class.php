@@ -64,7 +64,7 @@ class ContactOptionAddForm extends AbstractFormOptionAddForm
                 ->i18n()
                 ->languageItemPattern('wcf.contact.optionDescription\d+'),
             ShowOrderFormField::create('showOrder')
-                ->options($this->getContactOptions()),
+                ->options($this->getContactOptions(), labelLanguageItems: false),
             $this->getOptionTypeFormField(),
             ...$this->getSharedConfigurationFormFields(),
             BooleanFormField::create('isDisabled')
