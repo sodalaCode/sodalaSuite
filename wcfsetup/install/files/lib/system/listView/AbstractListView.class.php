@@ -401,10 +401,13 @@ abstract class AbstractListView
 
     /**
      * Returns true, if this list view is accessible for the active user.
+     *
+     * Every list view can be requested through the API, regardless of the page that uses it.
+     * Therefore, a list view is not accessible unless it implements its own check.
      */
     public function isAccessible(): bool
     {
-        return true;
+        return false;
     }
 
     /**
