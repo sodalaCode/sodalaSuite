@@ -199,6 +199,9 @@ class ContactForm extends AbstractFormBuilderForm
         );
         EventHandler::getInstance()->fire($spamCheckEvent);
         if ($spamCheckEvent->defaultPrevented()) {
+            // Resets the solved captcha, otherwise a resubmit would skip it.
+            $this->form->cleanup();
+
             throw new PermissionDeniedException();
         }
     }
