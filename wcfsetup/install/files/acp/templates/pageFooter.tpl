@@ -10,15 +10,17 @@
 		-->
 	{/if}
 	
-	<div id="pageFooterCopyright" class="pageFooterCopyright">
-		<div class="layoutBoundary">
-			{event name='footerContents'}
+	{hascontent}
+		<div id="pageFooterCopyright" class="pageFooterCopyright">
+			<div class="layoutBoundary">
+				{content}
+					{event name='footerContents'}
 
-			{if ENABLE_BENCHMARK}{include file='shared_benchmark' sandbox=true}{/if}
-			
-			{event name='copyright'}
-			
-			<div class="copyright">{lang}wcf.page.copyright{/lang}</div>
+					{if ENABLE_BENCHMARK}{include file='shared_benchmark' sandbox=true}{/if}
+					
+					{event name='copyright'}
+				{/content}
+			</div>
 		</div>
-	</div>
+	{/hascontent}
 </footer>

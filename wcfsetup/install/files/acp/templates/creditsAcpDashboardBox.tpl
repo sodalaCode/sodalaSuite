@@ -53,12 +53,6 @@
 
 <div class="acpDashboardBox__keyValueGroup">
 	<p class="acpDashboardBox__keyValue__text">
-		Copyright &copy; 2001-{time type='custom' time=TIME_NOW format='Y'} WoltLab&reg; GmbH. All rights reserved.
-	</p>
-</div>
-
-<div class="acpDashboardBox__keyValueGroup">
-	<p class="acpDashboardBox__keyValue__text">
 		{lang}wcf.acp.dashboard.box.credits.trademarks{/lang}
 	</p>
 </div>
