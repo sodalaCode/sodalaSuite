@@ -6,6 +6,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use wcf\form\IForm;
 use wcf\http\attribute\DisableXsrfCheck;
 use wcf\http\error\XsrfValidationFailedHandler;
 use wcf\system\request\Request;
@@ -58,7 +59,10 @@ final class Xsrf implements MiddlewareInterface
             && !$hasValidXsrfToken
         ) {
             $activeRequest = $this->requestHandler->getActiveRequest();
-            if ($this->controllerRequiresXsrfCheck($activeRequest)) {
+            if (
+                $this->controllerRequiresXsrfCheck($activeRequest)
+                || $this->isCrossSiteFormSubmission($request, $activeRequest)
+            ) {
                 return (new XsrfValidationFailedHandler())->handle($request);
             }
         }
@@ -71,6 +75,17 @@ final class Xsrf implements MiddlewareInterface
         // HTTP requests using the 'GET' or 'HEAD' verb are safe
         // by design, because those should not alter the state.
         return $verb === 'GET' || $verb === 'HEAD';
+    }
+
+    /**
+     * Legacy forms validate the token on their own, but they are displayed again
+     * with the submitted values if the token is missing or invalid. This is meant
+     * for expired sessions, the values must never originate from a foreign website.
+     */
+    private function isCrossSiteFormSubmission(ServerRequestInterface $request, Request $activeRequest): bool
+    {
+        return \is_subclass_of($activeRequest->getClassName(), IForm::class)
+            && $request->getHeaderLine('sec-fetch-site') === 'cross-site';
     }
 
     private function controllerRequiresXsrfCheck(Request $request): bool
