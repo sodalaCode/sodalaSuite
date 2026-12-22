@@ -15,6 +15,7 @@ use wcf\event\request\ActivePageResolving;
 use wcf\http\error\NotFoundHandler;
 use wcf\http\LegacyPlaceholderResponse;
 use wcf\http\middleware\AddAcpSecurityHeaders;
+use wcf\http\middleware\AddContentSecurityPolicy;
 use wcf\http\middleware\CheckForEnterpriseNonOwnerAccess;
 use wcf\http\middleware\CheckForExpiredAppEvaluation;
 use wcf\http\middleware\CheckForForceLogin;
@@ -146,6 +147,7 @@ final class RequestHandler extends SingletonFactory
                     new EnforceCacheControlPrivate(),
                     new EnforceNoCacheForTemporaryRedirects(),
                     new EnforceFrameOptions(),
+                    new AddContentSecurityPolicy(),
                     new VaryAcceptLanguage(),
                     new CheckHttpMethod(),
                     new Xsrf(),
@@ -181,6 +183,7 @@ final class RequestHandler extends SingletonFactory
                     new EnforceCacheControlPrivate(),
                     new EnforceNoCacheForTemporaryRedirects(),
                     new EnforceFrameOptions(),
+                    new AddContentSecurityPolicy(),
                     new VaryAcceptLanguage(),
                 ]);
 
