@@ -16,6 +16,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use wcf\data\user\User;
 use wcf\event\user\authentication\UserLoggedIn;
 use wcf\form\AccountManagementForm;
+use wcf\form\MultifactorAuthenticationForm;
 use wcf\form\RegisterForm;
 use wcf\system\event\EventHandler;
 use wcf\system\exception\IllegalLinkException;
@@ -271,8 +272,15 @@ abstract class AbstractOauth2AuthAction implements RequestHandlerInterface
                 // This account belongs to an existing user, we are not logged in.
                 // Perform the login.
 
-                WCF::getSession()->changeUser($user);
+                $needsMultifactor = WCF::getSession()->changeUserAfterMultifactorAuthentication($user);
                 WCF::getSession()->update();
+
+                if ($needsMultifactor) {
+                    return new RedirectResponse(
+                        LinkHandler::getInstance()->getControllerLink(MultifactorAuthenticationForm::class)
+                    );
+                }
+
                 EventHandler::getInstance()->fire(
                     new UserLoggedIn($user)
                 );
