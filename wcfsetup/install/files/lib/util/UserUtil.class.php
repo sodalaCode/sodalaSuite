@@ -30,7 +30,7 @@ final class UserUtil
         // (b) C1 control characters (U+0080 - U+009F) are unacceptable.
         // (c) The comma is unacceptable (used as a separator in lists).
         // (d) Invalid UTF-8 sequences are unacceptable.
-        if (!\preg_match('/^[^\x00-\x1F\x7F\x{0080}-\x{009F},]+$/u', $name)) {
+        if (!\preg_match('/^[^\x00-\x1F\x7F\x{0080}-\x{009F},]+$/uD', $name)) {
             return false;
         }
 
