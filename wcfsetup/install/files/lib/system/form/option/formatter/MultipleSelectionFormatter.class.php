@@ -15,6 +15,10 @@ use wcf\util\StringUtil;
  */
 final class MultipleSelectionFormatter implements IFormOptionFormatter
 {
+    public function __construct(
+        private readonly bool $encode = true
+    ) {}
+
     #[\Override]
     public function format(string $value, int $languageID, array $configuration): string
     {
@@ -41,7 +45,7 @@ final class MultipleSelectionFormatter implements IFormOptionFormatter
                         $html .= ', ';
                     }
 
-                    $html .= StringUtil::encodeHTML($value);
+                    $html .= $this->encode ? StringUtil::encodeHTML($value) : $value;
                 }
             }
         }

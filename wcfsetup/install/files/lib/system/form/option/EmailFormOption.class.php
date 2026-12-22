@@ -41,12 +41,6 @@ class EmailFormOption extends AbstractFormOption
     }
 
     #[\Override]
-    public function getPlainTextFormatter(): IFormOptionFormatter
-    {
-        return $this->getFormatter();
-    }
-
-    #[\Override]
     public function getFilterFormField(string $id, array $configuration = []): AbstractFormField
     {
         return TextFormField::create($id);

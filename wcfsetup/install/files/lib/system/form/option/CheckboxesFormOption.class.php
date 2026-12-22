@@ -52,7 +52,7 @@ class CheckboxesFormOption extends AbstractFormOption
     #[\Override]
     public function getPlainTextFormatter(): IFormOptionFormatter
     {
-        return $this->getFormatter();
+        return new MultipleSelectionFormatter(false);
     }
 
     #[\Override]
