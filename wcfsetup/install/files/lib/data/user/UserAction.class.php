@@ -557,7 +557,10 @@ class UserAction extends AbstractDatabaseObjectAction implements IClipboardActio
         $list = [];
 
         if ($this->parameters['data']['includeUserGroups']) {
-            if ($this->parameters['data']['scope'] === 'mention') {
+            if (
+                $this->parameters['data']['scope'] === 'mention'
+                || !WCF::getUser()->userID
+            ) {
                 $accessibleGroups = UserGroup::getMentionableGroups();
             } else {
                 $accessibleGroups = UserGroup::getAllGroups();

@@ -5,6 +5,7 @@ namespace wcf\data\moderation\queue;
 use wcf\data\DatabaseObject;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\user\User;
+use wcf\data\user\UserProfile;
 use wcf\system\WCF;
 
 /**
@@ -80,6 +81,11 @@ class ModerationQueue extends DatabaseObject
     {
         if ($user === null) {
             $user = WCF::getUser();
+        }
+
+        // The assignment below persists when the user is no longer a moderator.
+        if (!(new UserProfile($user))->getPermission('mod.general.canUseModeration')) {
+            return false;
         }
 
         $sql = "SELECT  isAffected
