@@ -64,7 +64,7 @@ class KeywordHighlighter extends SingletonFactory
     protected function init()
     {
         // take keywords from request
-        if (isset($_GET['highlight'])) {
+        if (isset($_GET['highlight']) && \is_string($_GET['highlight'])) {
             $this->parseKeywords($_GET['highlight']);
         } // take keywords from referer
         elseif (!empty($_SERVER['HTTP_REFERER'])) {

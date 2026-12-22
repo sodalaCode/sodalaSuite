@@ -161,7 +161,12 @@ final class StringUtil
     {
         $string = self::unifyNewlines($string);
 
-        return \str_replace(["\\", "'", '"', "\n", "/"], ["\\\\", "\\'", '\\"', '\\n', '\\/'], $string);
+        // The `<` is escaped, because `<!--` changes the way how the content of `<script>` is parsed.
+        return \str_replace(
+            ["\\", "'", '"', "\n", "/", '<'],
+            ["\\\\", "\\'", '\\"', '\\n', '\\/', '\\u003C'],
+            $string
+        );
     }
 
     /**

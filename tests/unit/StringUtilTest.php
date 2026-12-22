@@ -22,7 +22,7 @@ final class StringUtilTest extends TestCase
     public function testEncodeJs(): void
     {
         $this->assertSame(
-            '\\\'\\"\\\\\\n\\n<\\/script>',
+            '\\\'\\"\\\\\\n\\n\\u003C\\/script>',
             StringUtil::encodeJS("'\"\\\r\n\n</script>")
         );
     }

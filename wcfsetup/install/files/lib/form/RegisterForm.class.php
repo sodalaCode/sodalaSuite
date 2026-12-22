@@ -224,6 +224,9 @@ class RegisterForm extends UserAddForm
         $this->spamCheckEvent = new RegistrationSpamChecking($this->username, $this->email, UserUtil::getIpAddress());
         EventHandler::getInstance()->fire($this->spamCheckEvent);
         if ($this->spamCheckEvent->hasMatches() && \REGISTER_ANTISPAM_ACTION === 'block') {
+            // A solved captcha must not be reused to test multiple values.
+            $this->captchaObjectType?->getProcessor()->reset();
+
             throw new NamedUserException(HtmlString::fromSafeHtml(
                 WCF::getLanguage()->getDynamicVariable('wcf.user.register.error.blacklistMatches')
             ));

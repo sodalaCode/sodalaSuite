@@ -28,7 +28,7 @@ class EmbeddedObjectBlockTemplatePlugin implements IBlockTemplatePlugin
      */
     public function execute($tagArgs, $blockContent, TemplateEngine $tplObj)
     {
-        $data = \unserialize(\base64_decode($blockContent));
+        $data = \unserialize(\base64_decode($blockContent), ['allowed_classes' => false]);
 
         return HtmlSimpleParser::getInstance()->replaceTag($data);
     }

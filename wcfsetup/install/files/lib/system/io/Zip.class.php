@@ -106,6 +106,10 @@ class Zip extends File implements IArchive
             $offset = $this->tell();
             $file = $this->readFile();
             $filename = $file['header']['filename'];
+            if (!\str_starts_with(FileUtil::getRealPath($destination . $filename), FileUtil::getRealPath($destination))) {
+                throw new SystemException("The file '" . $filename . "' is located outside of the archive.");
+            }
+
             $this->extract($offset, $destination . $filename);
         }
     }
