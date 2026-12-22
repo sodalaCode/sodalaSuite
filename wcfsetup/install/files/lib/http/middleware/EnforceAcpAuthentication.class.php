@@ -75,6 +75,15 @@ final class EnforceAcpAuthentication implements MiddlewareInterface
             return $this->handleReauthentication($request);
         }
 
+        // Other requests are redirected by `CheckForMultifactorRequirement`.
+        if (
+            Helper::isAjaxRequest($request)
+            && WCF::getUser()->requiresMultifactor()
+            && !WCF::getUser()->multifactorActive
+        ) {
+            return (new PermissionDeniedHandler())->handle($request);
+        }
+
         // force debug mode if in ACP and authenticated
         WCFACP::overrideDebugMode();
 
