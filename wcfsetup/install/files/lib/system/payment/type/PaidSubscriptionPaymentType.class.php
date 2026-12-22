@@ -83,6 +83,12 @@ class PaidSubscriptionPaymentType extends AbstractPaymentType
                     throw new SystemException('invalid payment amount');
                 }
 
+                // The token is controlled by the client, subscriptions that are no longer
+                // offered can only be renewed by their existing subscribers.
+                if ($subscription->isDisabled && $userSubscription === null) {
+                    throw new SystemException('subscription is disabled');
+                }
+
                 // active/extend subscription
                 if ($userSubscription === null) {
                     // create new subscription
