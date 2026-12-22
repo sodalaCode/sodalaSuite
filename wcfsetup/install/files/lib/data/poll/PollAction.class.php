@@ -3,6 +3,7 @@
 namespace wcf\data\poll;
 
 use wcf\data\AbstractDatabaseObjectAction;
+use wcf\data\IAccessibleObject;
 use wcf\data\IGroupedUserListAction;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\poll\option\PollOptionEditor;
@@ -220,6 +221,17 @@ class PollAction extends AbstractDatabaseObjectAction implements IGroupedUserLis
             $this->poll = $this->getSingleObject();
         }
 
+        WCF::getDB()->beginTransaction();
+
+        // Lock the poll to serialize concurrent votes, otherwise they would not
+        // take notice of each other.
+        $sql = "SELECT  pollID
+                FROM    wcf1_poll
+                WHERE   pollID = ?
+                FOR UPDATE";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([$this->poll->pollID]);
+
         // get previous vote
         $sql = "SELECT  optionID
                 FROM    wcf1_poll_option_vote
@@ -295,6 +307,8 @@ class PollAction extends AbstractDatabaseObjectAction implements IGroupedUserLis
             $this->poll->increaseVotes();
         }
 
+        WCF::getDB()->commitTransaction();
+
         // update poll object
         $polls = PollManager::getInstance()->getPolls([$this->poll->pollID]);
         $this->poll = new PollEditor($polls[$this->poll->pollID]);
@@ -324,7 +338,10 @@ class PollAction extends AbstractDatabaseObjectAction implements IGroupedUserLis
         $this->poll = new PollEditor(new Poll($this->parameters['pollID']));
         if (!$this->poll->pollID) {
             throw new UserInputException('pollID');
-        } elseif (!$this->poll->canViewParticipants()) {
+        }
+
+        $this->loadRelatedObject();
+        if (!$this->poll->canViewParticipants()) {
             throw new PermissionDeniedException();
         }
     }
@@ -398,6 +415,13 @@ class PollAction extends AbstractDatabaseObjectAction implements IGroupedUserLis
         \assert($this->poll instanceof PollEditor);
 
         $relatedObject = PollManager::getInstance()->getRelatedObject($this->poll->getDecoratedObject());
+        if ($relatedObject === null) {
+            return;
+        }
+
+        if ($relatedObject instanceof IAccessibleObject && !$relatedObject->isAccessible()) {
+            throw new PermissionDeniedException();
+        }
 
         $this->poll->setRelatedObject($relatedObject);
     }
