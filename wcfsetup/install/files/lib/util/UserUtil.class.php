@@ -34,6 +34,23 @@ final class UserUtil
             return false;
         }
 
+        // Characters that are invisible or alter the direction of the text can be
+        // used to imitate the name of another user. The zero width (non-)joiner and
+        // the variation selectors are required by some scripts and emojis, they are
+        // ignored by the collation of the database when searching for existing names.
+        if (\preg_match(
+            '/(?![\x{200C}\x{200D}])[\p{Cf}\p{Zl}\p{Zp}\p{Co}'
+                . '\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{2800}\x{3164}\x{FFA0}\x{E0100}-\x{E01EF}]/u',
+            $name
+        )) {
+            return false;
+        }
+
+        // The same applies to any other whitespace than a single space.
+        if (\preg_match('/(?! )\p{Zs}|  /u', $name)) {
+            return false;
+        }
+
         // check long words
         $words = \preg_split('!\s+!', $name, -1, \PREG_SPLIT_NO_EMPTY);
         foreach ($words as $word) {

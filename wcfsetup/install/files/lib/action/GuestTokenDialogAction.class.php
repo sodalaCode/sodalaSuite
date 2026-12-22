@@ -9,8 +9,11 @@ use Psr\Http\Server\RequestHandlerInterface;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\form\builder\field\CaptchaFormField;
 use wcf\system\form\builder\field\user\UsernameFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
+use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\builder\Psr15DialogForm;
 use wcf\system\WCF;
+use wcf\util\UserRegistrationUtil;
 use wcf\util\UserUtil;
 
 /**
@@ -66,7 +69,19 @@ final class GuestTokenDialogAction implements RequestHandlerInterface
         );
         $form->appendChildren([
             UsernameFormField::create()
-                ->required(),
+                ->required()
+                ->addValidator(new FormFieldValidator('username', static function (UsernameFormField $formField) {
+                    // The rules for registrations protect against the imitation of other users.
+                    if (
+                        $formField->getValidationErrors() === []
+                        && !UserRegistrationUtil::isValidUsername((string)$formField->getValue())
+                    ) {
+                        $formField->addValidationError(new FormFieldValidationError(
+                            'invalid',
+                            'wcf.form.field.username.error.invalid'
+                        ));
+                    }
+                })),
             CaptchaFormField::create()
                 ->objectType(\CAPTCHA_TYPE),
         ]);
