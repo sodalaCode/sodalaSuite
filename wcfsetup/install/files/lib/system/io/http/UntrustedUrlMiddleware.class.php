@@ -41,7 +41,8 @@ final class UntrustedUrlMiddleware
 
     public function __construct(
         private readonly int $maximumSize
-    ) {}
+    ) {
+    }
 
     public function __invoke(callable $handler): \Closure
     {
@@ -79,7 +80,7 @@ final class UntrustedUrlMiddleware
                             $host,
                             $uri->getPort() ?? ($uri->getScheme() === 'https' ? 443 : 80),
                             \implode(',', \array_map(
-                                static fn(string $address) => \str_contains($address, ':') ? "[{$address}]" : $address,
+                                static fn (string $address) => \str_contains($address, ':') ? "[{$address}]" : $address,
                                 $addresses
                             ))
                         )];

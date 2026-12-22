@@ -20,7 +20,8 @@ final class SizeLimitedStream implements StreamInterface
     public function __construct(
         private readonly StreamInterface $stream,
         private readonly int $maximumSize
-    ) {}
+    ) {
+    }
 
     public function write($string): int
     {
