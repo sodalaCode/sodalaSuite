@@ -57,8 +57,13 @@ class LikeableCommentResponseProvider extends AbstractObjectTypeProvider impleme
         }
 
         $objectType = CommentHandler::getInstance()->getObjectType($comment->objectTypeID);
+        $commentManager = CommentHandler::getInstance()->getCommentManager($objectType->objectType);
+        if (!$commentManager->isAccessible($comment->objectID)) {
+            return false;
+        }
 
-        return CommentHandler::getInstance()->getCommentManager($objectType->objectType)->isAccessible($comment->objectID);
+        return (!$object->isDisabled && !$comment->isDisabled)
+            || $commentManager->canModerate($comment->objectTypeID, $comment->objectID);
     }
 
     /**
@@ -74,6 +79,8 @@ class LikeableCommentResponseProvider extends AbstractObjectTypeProvider impleme
         // get objects type ids
         $conditionBuilder = new PreparedStatementConditionBuilder();
         $conditionBuilder->add('comment_response.responseID IN (?)', [$responseIDs]);
+        $conditionBuilder->add('comment_response.isDisabled = ?', [0]);
+        $conditionBuilder->add('comment.isDisabled = ?', [0]);
         $sql = "SELECT      comment.objectTypeID, comment_response.responseID
                 FROM        wcf1_comment_response comment_response
                 LEFT JOIN   wcf1_comment comment

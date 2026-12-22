@@ -69,6 +69,11 @@ class ArticleCommentManager extends AbstractCommentManager implements IViewableL
             return false;
         }
 
+        // Existing comments are hidden, too, once the comments are disabled for the article.
+        if (!$articleContent->getArticle()->enableComments) {
+            return false;
+        }
+
         return true;
     }
 

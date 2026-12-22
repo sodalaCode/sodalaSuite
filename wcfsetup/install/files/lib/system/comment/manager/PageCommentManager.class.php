@@ -68,6 +68,10 @@ class PageCommentManager extends AbstractCommentManager implements IViewableLike
             return false;
         }
 
+        if ($page->isDisabled && !WCF::getSession()->getPermission('admin.content.cms.canManagePage')) {
+            return false;
+        }
+
         return true;
     }
 

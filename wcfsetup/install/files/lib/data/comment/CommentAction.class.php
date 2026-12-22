@@ -265,6 +265,13 @@ class CommentAction extends AbstractDatabaseObjectAction implements IMessageInli
         if (!$this->commentProcessor->isAccessible($this->comment->objectID)) {
             throw new PermissionDeniedException();
         }
+
+        if (
+            ($this->comment->isDisabled || $this->response->isDisabled)
+            && !$this->commentProcessor->canModerate($this->comment->objectTypeID, $this->comment->objectID)
+        ) {
+            throw new PermissionDeniedException();
+        }
     }
 
     /**
@@ -924,8 +931,11 @@ class CommentAction extends AbstractDatabaseObjectAction implements IMessageInli
             }
         }
 
-        // validate object type id
-        $objectType = $this->validateObjectType();
+        // The object type determines which comment manager checks the permissions,
+        // therefore it must never be taken from the request.
+        $objectType = $this->validateObjectType(
+            ($this->comment ?? $this->response->getComment())->objectTypeID
+        );
 
         // validate object id and permissions
         $this->commentProcessor = $objectType->getProcessor();
