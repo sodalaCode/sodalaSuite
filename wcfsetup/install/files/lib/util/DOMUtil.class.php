@@ -204,16 +204,17 @@ final class DOMUtil
             $i++;
         }
 
-        // check if parent of node 2 appears before parent of node 1
-        $previousSibling = $nodeList1[$i];
-        while ($previousSibling = $previousSibling->previousSibling) {
+        // Search in both directions at once, because the nodes are usually close to each
+        // other. Checking all previous siblings first has a quadratic runtime for documents
+        // with many siblings.
+        $previousSibling = $nextSibling = $nodeList1[$i];
+        while ($previousSibling !== null || $nextSibling !== null) {
+            $previousSibling = $previousSibling?->previousSibling;
             if ($previousSibling === $nodeList2[$i]) {
                 return 'before';
             }
-        }
 
-        $nextSibling = $nodeList1[$i];
-        while ($nextSibling = $nextSibling->nextSibling) {
+            $nextSibling = $nextSibling?->nextSibling;
             if ($nextSibling === $nodeList2[$i]) {
                 return 'after';
             }

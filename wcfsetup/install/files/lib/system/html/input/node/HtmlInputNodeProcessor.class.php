@@ -471,7 +471,7 @@ class HtmlInputNodeProcessor extends AbstractHtmlNodeProcessor
 
         // trim <p>...</p>
         /** @var \DOMElement $paragraph */
-        foreach ($this->getDocument()->getElementsByTagName('p') as $paragraph) {
+        foreach (DOMUtil::getElements($this->getDocument(), 'p') as $paragraph) {
             DOMUtil::normalize($paragraph);
 
             // CKEditor 5 exports empty paragraphs as `<p>&nbsp;</p>`.
