@@ -141,6 +141,7 @@ abstract class AbstractHtmlNodeProcessor implements IHtmlNodeProcessor
     public function getHtml()
     {
         $html = $this->document->saveHTML($this->document->getElementsByTagName('body')->item(0));
+        $html = $this->encodeAttributeValues($html);
 
         // remove nuisance added by PHP
         $html = \preg_replace('~^<!DOCTYPE[^>]+>\n~', '', $html);
@@ -202,6 +203,27 @@ abstract class AbstractHtmlNodeProcessor implements IHtmlNodeProcessor
         $html = \str_replace('&nbsp;', ' ', $html);
 
         return \preg_replace('~>\x{00A0}<~u', '> <', $html);
+    }
+
+    /**
+     * Encodes angle brackets inside of attribute values.
+     *
+     * libxml prior to version 2.15 does not encode the contents of `<!-- … -->`
+     * and `&{…}` when serializing the value of an attribute. This is valid HTML,
+     * but anything that processes the markup without a real HTML parser may
+     * mistake these values for actual tags.
+     */
+    private function encodeAttributeValues(string $html): string
+    {
+        return \preg_replace_callback(
+            '~<[a-z][^\s<>"\']*+(?:[^<>"\']++|"[^"]*+"|\'[^\']*+\')*+>~i',
+            static fn (array $tag) => \preg_replace_callback(
+                '~"[^"]*+"|\'[^\']*+\'~',
+                static fn (array $value) => \str_replace(['<', '>'], ['&lt;', '&gt;'], $value[0]),
+                $tag[0]
+            ),
+            $html
+        );
     }
 
     /**
