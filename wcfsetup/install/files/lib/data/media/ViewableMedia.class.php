@@ -5,6 +5,7 @@ namespace wcf\data\media;
 use wcf\data\DatabaseObjectDecorator;
 use wcf\data\user\UserProfile;
 use wcf\system\cache\runtime\UserProfileRuntimeCache;
+use wcf\system\html\HtmlDescriptionFilter;
 use wcf\system\style\FontAwesomeIcon;
 use wcf\util\FileUtil;
 use wcf\util\StringUtil;
@@ -111,6 +112,20 @@ class ViewableMedia extends DatabaseObjectDecorator
         }
 
         return $this->getDecoratedObject()->getTitle();
+    }
+
+    /**
+     * Returns the caption as HTML.
+     *
+     * @since 6.2
+     */
+    public function getFormattedCaption(): string
+    {
+        if ($this->captionEnableHtml) {
+            return HtmlDescriptionFilter::filter((string)$this->caption);
+        }
+
+        return StringUtil::encodeHTML((string)$this->caption);
     }
 
     /**

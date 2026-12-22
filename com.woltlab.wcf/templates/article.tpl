@@ -81,11 +81,7 @@
 				{unsafe:$articleContent->getImage()->getThumbnailTag('large')}
 				{if $articleContent->getImage()->caption}
 					<figcaption itemprop="description">
-						{if $articleContent->getImage()->captionEnableHtml}
-							{unsafe:$articleContent->getImage()->caption}
-						{else}
-							{$articleContent->getImage()->caption}
-						{/if}
+						{unsafe:$articleContent->getImage()->getFormattedCaption()}
 					</figcaption>
 				{/if}
 			</figure>

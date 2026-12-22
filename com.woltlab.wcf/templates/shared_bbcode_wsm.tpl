@@ -25,11 +25,7 @@
 	{if $media->caption}
 		<span class="mediaBBCodeCaption">
 			<span class="mediaBBCodeCaptionAlignment">
-				{if $media->captionEnableHtml}
-					{unsafe:$media->caption}
-				{else}
-					{$media->caption}
-				{/if}
+				{unsafe:$media->getFormattedCaption()}
 			</span>
 		</span>
 	{/if}

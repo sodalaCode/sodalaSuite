@@ -27,6 +27,7 @@ use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\email\Mailbox;
 use wcf\system\event\EventHandler;
 use wcf\system\exception\ImplementationException;
+use wcf\system\html\HtmlDescriptionFilter;
 use wcf\system\user\signature\SignatureCache;
 use wcf\system\user\storage\UserStorageHandler;
 use wcf\system\user\UserProfileHandler;
@@ -1131,7 +1132,7 @@ class UserProfile extends DatabaseObjectDecorator implements ITitledLinkObject
         if ($this->userOnlineGroupID) {
             $group = UserGroup::getGroupByID($this->userOnlineGroupID);
             if ($group !== null && $group->userOnlineMarking && $group->userOnlineMarking != '%s') {
-                return \str_replace('%s', $username, $group->userOnlineMarking);
+                return \str_replace('%s', $username, HtmlDescriptionFilter::filter($group->userOnlineMarking));
             }
         }
 

@@ -6,6 +6,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\ITitledObject;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\paid\subscription\user\PaidSubscriptionUserList;
+use wcf\system\html\input\filter\MessageHtmlInputFilter;
 use wcf\system\html\output\HtmlOutputProcessor;
 use wcf\system\payment\method\PaymentMethodHandler;
 use wcf\system\request\LinkHandler;
@@ -92,6 +93,9 @@ class PaidSubscription extends DatabaseObject implements ITitledObject
     {
         $description = $this->getDescription();
         if (\preg_match('~^<[a-z]+~', $description)) {
+            // Descriptions that have been saved by an older version were not filtered.
+            $description = (new MessageHtmlInputFilter())->apply($description);
+
             $processor = new HtmlOutputProcessor();
             $processor->process($description, 'com.woltlab.wcf.paidSubscription', $this->subscriptionID);
 

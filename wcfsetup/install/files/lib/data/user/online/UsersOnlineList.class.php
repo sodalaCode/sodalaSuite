@@ -8,6 +8,7 @@ use wcf\data\user\group\UserGroup;
 use wcf\data\user\User;
 use wcf\data\user\UserProfile;
 use wcf\system\event\EventHandler;
+use wcf\system\html\HtmlDescriptionFilter;
 use wcf\system\user\UserProfileHandler;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
@@ -146,7 +147,7 @@ class UsersOnlineList extends SessionList
                     $this->usersOnlineMarkings[] = \str_replace(
                         '%s',
                         StringUtil::encodeHTML(WCF::getLanguage()->get($group->groupName)),
-                        $group->userOnlineMarking
+                        HtmlDescriptionFilter::filter($group->userOnlineMarking)
                     );
                 }
             }
