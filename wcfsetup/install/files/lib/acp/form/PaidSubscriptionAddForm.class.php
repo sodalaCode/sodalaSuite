@@ -8,8 +8,10 @@ use wcf\data\paid\subscription\PaidSubscriptionEditor;
 use wcf\data\paid\subscription\PaidSubscriptionList;
 use wcf\data\user\group\UserGroup;
 use wcf\form\AbstractForm;
+use wcf\system\bbcode\BBCodeHandler;
 use wcf\system\exception\NamedUserException;
 use wcf\system\exception\UserInputException;
+use wcf\system\html\input\HtmlInputProcessor;
 use wcf\system\language\I18nHandler;
 use wcf\system\payment\method\PaymentMethodHandler;
 use wcf\system\request\LinkHandler;
@@ -255,6 +257,8 @@ class PaidSubscriptionAddForm extends AbstractForm
         if (!I18nHandler::getInstance()->validateValue('description', false, true)) {
             throw new UserInputException('description');
         }
+        $this->setDisallowedBBCodes();
+        $this->processDescription();
 
         // validate cost
         if ($this->cost < 0.01) {
@@ -292,6 +296,52 @@ class PaidSubscriptionAddForm extends AbstractForm
                 unset($this->excludedSubscriptionIDs[$key]);
             }
         }
+    }
+
+    private function setDisallowedBBCodes(): void
+    {
+        BBCodeHandler::getInstance()->setDisallowedBBCodes(\explode(
+            ',',
+            WCF::getSession()->getPermission('user.message.disallowedBBCodes')
+        ));
+    }
+
+    /**
+     * Filters the description, because it contains HTML that is sent to the users.
+     */
+    private function processDescription(): void
+    {
+        if (I18nHandler::getInstance()->isPlainValue('description')) {
+            $this->description = $this->filterDescription(I18nHandler::getInstance()->getValue('description'));
+            I18nHandler::getInstance()->setValue('description', $this->description);
+        } else {
+            I18nHandler::getInstance()->setValues(
+                'description',
+                \array_map(
+                    $this->filterDescription(...),
+                    I18nHandler::getInstance()->getValues('description')
+                )
+            );
+        }
+    }
+
+    private function filterDescription(string $description): string
+    {
+        if ($description === '') {
+            return '';
+        }
+
+        $htmlInputProcessor = new HtmlInputProcessor();
+        $htmlInputProcessor->process($description, 'com.woltlab.wcf.paidSubscription', 0);
+
+        $disallowedBBCodes = $htmlInputProcessor->validate();
+        if ($disallowedBBCodes !== []) {
+            WCF::getTPL()->assign('disallowedBBCodes', $disallowedBBCodes);
+
+            throw new UserInputException('description', 'disallowedBBCodes');
+        }
+
+        return $htmlInputProcessor->getHtml();
     }
 
     /**
@@ -372,6 +422,9 @@ class PaidSubscriptionAddForm extends AbstractForm
     public function assignVariables()
     {
         parent::assignVariables();
+
+        // Required for the available buttons of the editor.
+        $this->setDisallowedBBCodes();
 
         I18nHandler::getInstance()->assignVariables();
 
