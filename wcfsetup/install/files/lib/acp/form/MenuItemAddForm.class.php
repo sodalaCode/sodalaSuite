@@ -25,6 +25,7 @@ use wcf\system\form\builder\field\TitleFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\builder\IFormDocument;
+use wcf\system\html\metacode\converter\UrlMetacodeConverter;
 use wcf\system\page\handler\ILookupPageHandler;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
@@ -240,6 +241,20 @@ class MenuItemAddForm extends AbstractFormBuilderForm
                         ->i18n()
                         ->required()
                         ->languageItemPattern('wcf.menu.item.externalURL\d+')
+                        ->addValidator(
+                            new FormFieldValidator('scheme', static function (TextFormField $formField) {
+                                foreach ((array)$formField->getValue() as $url) {
+                                    if (!UrlMetacodeConverter::hasAllowedScheme($url)) {
+                                        $formField->addValidationError(new FormFieldValidationError(
+                                            'invalid',
+                                            'wcf.form.field.url.error.invalid'
+                                        ));
+
+                                        break;
+                                    }
+                                }
+                            })
+                        )
                         ->addDependency(
                             ValueFormFieldDependency::create('isInternalLinkDependency')
                                 ->fieldId('isInternalLink')
