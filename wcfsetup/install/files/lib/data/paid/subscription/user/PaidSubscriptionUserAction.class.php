@@ -246,9 +246,10 @@ class PaidSubscriptionUserAction extends AbstractDatabaseObjectAction
         foreach ($this->getObjects() as $subscriptionUser) {
             $groupIDs = [];
             foreach (\explode(',', $subscriptionUser->getSubscription()->groupIDs) as $groupID) {
-                $groupID = (int)$groupID;
-                if (UserGroup::getGroupByID($groupID) !== null) {
-                    $groupIDs[] = $groupID;
+                $group = UserGroup::getGroupByID((int)$groupID);
+                // Administrative permissions must never be granted by a payment.
+                if ($group !== null && !$group->isOwner() && !$group->isAdminGroup()) {
+                    $groupIDs[] = $group->groupID;
                 }
             }
             if (!empty($groupIDs)) {
@@ -276,9 +277,9 @@ class PaidSubscriptionUserAction extends AbstractDatabaseObjectAction
         foreach ($this->getObjects() as $subscriptionUser) {
             $groupIDs = [];
             foreach (\explode(',', $subscriptionUser->getSubscription()->groupIDs) as $groupID) {
-                $groupID = (int)$groupID;
-                if (UserGroup::getGroupByID($groupID) !== null) {
-                    $groupIDs[] = $groupID;
+                $group = UserGroup::getGroupByID((int)$groupID);
+                if ($group !== null && !$group->isOwner()) {
+                    $groupIDs[] = $group->groupID;
                 }
             }
             if (!empty($groupIDs)) {
