@@ -14,6 +14,8 @@ import { fromInfallibleApiRequest } from "../../Result";
 
 export async function syncVersion(projectId: number): Promise<[]> {
   return fromInfallibleApiRequest(() => {
-    return prepareRequest(`${window.WSC_RPC_API_URL}core/devtools/projects/${projectId}/sync-version`).post().fetchAsJson();
+    return prepareRequest(`${window.WSC_RPC_API_URL}core/devtools/projects/${projectId}/sync-version`)
+      .post()
+      .fetchAsJson();
   });
 }

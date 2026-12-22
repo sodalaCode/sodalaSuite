@@ -204,7 +204,7 @@ define(["require", "exports", "tslib", "../../Dom/Traverse", "../../Dom/Util", "
                     throw new Error(`Expected a valid tab name, '${name}' given (tab menu id: '${this.container.id}').`);
                 }
             }
-            name = (name || tab.dataset.name || "");
+            name = name || tab.dataset.name || "";
             // unmark active tab
             const oldTab = this.getActiveTab();
             let oldContent = null;

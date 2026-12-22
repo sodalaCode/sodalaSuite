@@ -27,12 +27,9 @@ class MediaListUpload extends MediaUpload<MediaListUploadOptions> {
 
   protected _getParameters(): ArbitraryObject {
     if (this._options.categoryId) {
-      return Core.extend(
-        super._getParameters(),
-        {
-          categoryID: this._options.categoryId,
-        },
-      ) as ArbitraryObject;
+      return Core.extend(super._getParameters(), {
+        categoryID: this._options.categoryId,
+      }) as ArbitraryObject;
     }
 
     return super._getParameters();

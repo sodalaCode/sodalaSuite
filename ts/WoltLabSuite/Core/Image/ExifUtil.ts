@@ -88,7 +88,7 @@ export async function getExifBytesFromJpeg(blob: Blob | File): Promise<Exif> {
     throw new Error("Not a JPEG");
   }
 
-  for (let i = 2; i < bytes.length; ) {
+  for (let i = 2; i < bytes.length;) {
     // each sequence starts with 0xFF
     if (bytes[i] !== 0xff) break;
 
@@ -144,7 +144,7 @@ export async function removeExifData(blob: Blob | File): Promise<Blob> {
   }
 
   let result = bytes;
-  for (let i = 2; i < result.length; ) {
+  for (let i = 2; i < result.length;) {
     // each sequence starts with 0xFF
     if (result[i] !== 0xff) break;
 
