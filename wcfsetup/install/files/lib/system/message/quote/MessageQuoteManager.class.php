@@ -150,7 +150,7 @@ final class MessageQuoteManager extends SingletonFactory
      * Returns an array containing the quote author, link and text.
      *
      * @param string $quoteID
-     * @return array{objectID: int, author: string, avatar: string, link: string, message: string, rawMessage: string}
+     * @return array{objectID: int, author: string, avatar: string, link: string, message: string, rawMessage: ?string}
      * @deprecated 6.2
      */
     public function getQuoteComponents($quoteID)
@@ -185,17 +185,16 @@ final class MessageQuoteManager extends SingletonFactory
             $avatar = (new DefaultAvatar($message->getUsername()))->getURL();
         }
 
-        $messageData = $quoteHandler->renderQuotes([
-            $this->legacyQuoteData['objectID'] => [self::LEGACY_QUOTE_MARKER],
-        ]);
+        // The `message` contains HTML if there is a `rawMessage` and plain text otherwise.
+        $isFullQuote = $this->isFullQuote(self::LEGACY_QUOTE_MARKER);
 
         return [
             'objectID' => $this->legacyQuoteData['objectID'],
             'author' => $message->getUsername(),
             'avatar' => $avatar,
             'link' => $message->getLink(),
-            'message' => $messageData[0],
-            'rawMessage' => $this->isFullQuote(self::LEGACY_QUOTE_MARKER) ? $message->getMessage() : $this->legacyQuoteData['message'],
+            'message' => $isFullQuote ? $message->getFormattedMessage() : $this->legacyQuoteData['message'],
+            'rawMessage' => $isFullQuote ? $message->getMessage() : null,
         ];
     }
 
