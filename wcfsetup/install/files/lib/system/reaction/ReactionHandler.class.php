@@ -330,21 +330,26 @@ class ReactionHandler extends SingletonFactory
      */
     public function react(ILikeObject $likeable, User $user, $reactionTypeID, $time = TIME_NOW)
     {
-        // verify if object is already liked by user
-        $like = Like::getLike($likeable->getObjectType()->objectTypeID, $likeable->getObjectID(), $user->userID);
-
-        // get like object
-        $likeObject = LikeObject::getLikeObject($likeable->getObjectType()->objectTypeID, $likeable->getObjectID());
-
-        // if vote is identically just revert the vote
-        if ($like->likeID && ($like->reactionTypeID == $reactionTypeID)) {
-            return $this->revertReact($like, $likeable, $likeObject, $user);
-        }
-
         $reaction = ReactionTypeCache::getInstance()->getReactionTypeByID($reactionTypeID);
+
+        $this->createLikeObject($likeable);
 
         try {
             WCF::getDB()->beginTransaction();
+
+            // Concurrent requests are processed one after the other, the existing reaction must be
+            // read after acquiring the lock. Otherwise the counters are updated more than once.
+            $likeObject = $this->getLikeObjectForUpdate($likeable);
+
+            // verify if object is already liked by user
+            $like = Like::getLike($likeable->getObjectType()->objectTypeID, $likeable->getObjectID(), $user->userID);
+
+            // if vote is identically just revert the vote
+            if ($like->likeID && ($like->reactionTypeID == $reactionTypeID)) {
+                WCF::getDB()->commitTransaction();
+
+                return $this->revertReact($like, $likeable, $likeObject, $user);
+            }
 
             $likeObjectData = $this->updateLikeObject($likeable, $likeObject, $like, $reaction);
 
@@ -459,6 +464,41 @@ class ReactionHandler extends SingletonFactory
 
         // @phpstan-ignore deadCode.unreachable
         throw new \LogicException('Unreachable');
+    }
+
+    /**
+     * Creates the row that holds the counters of the given object, unless it exists already.
+     */
+    private function createLikeObject(ILikeObject $likeable): void
+    {
+        $sql = "INSERT IGNORE INTO  wcf1_like_object
+                                    (objectTypeID, objectID, objectUserID)
+                VALUES              (?, ?, ?)";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([
+            $likeable->getObjectType()->objectTypeID,
+            $likeable->getObjectID(),
+            $likeable->getUserID() ?: null,
+        ]);
+    }
+
+    /**
+     * Returns the like object of the given object and locks it until the end of the active transaction.
+     */
+    private function getLikeObjectForUpdate(ILikeObject $likeable): LikeObject
+    {
+        $sql = "SELECT  *
+                FROM    wcf1_like_object
+                WHERE   objectTypeID = ?
+                    AND objectID = ?
+                FOR UPDATE";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([
+            $likeable->getObjectType()->objectTypeID,
+            $likeable->getObjectID(),
+        ]);
+
+        return new LikeObject(null, $statement->fetchSingleRow() ?: []);
     }
 
     /**
@@ -613,6 +653,22 @@ class ReactionHandler extends SingletonFactory
 
         try {
             WCF::getDB()->beginTransaction();
+
+            // The reaction could have been changed or reverted by a concurrent request.
+            $likeObject = $this->getLikeObjectForUpdate($likeable);
+            $like = Like::getLike($like->objectTypeID, $like->objectID, $like->userID);
+            if (!$like->likeID) {
+                WCF::getDB()->commitTransaction();
+
+                $cachedReactions = @\unserialize($likeObject->cachedReactions ?? '');
+
+                return [
+                    'cachedReactions' => \is_array($cachedReactions) ? $cachedReactions : [],
+                    'reactionTypeID' => null,
+                    'likeObject' => $likeObject,
+                    'cumulativeLikes' => $likeObject->cumulativeLikes,
+                ];
+            }
 
             $likeObjectData = $this->revertLikeObject($likeObject, $like);
 
