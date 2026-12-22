@@ -27,6 +27,8 @@ use wcf\util\UserRegistrationUtil;
  */
 class AccountManagementForm extends AbstractForm
 {
+    use TActivationMailFloodControl;
+
     /**
      * @inheritDoc
      */
@@ -283,6 +285,10 @@ class AccountManagementForm extends AbstractForm
                     throw new UserInputException('email', 'notUnique');
                 }
             }
+
+            if ((int)REGISTER_ACTIVATION_METHOD & User::REGISTER_ACTIVATION_USER) {
+                $this->assertCanSendActivationMail(WCF::getUser());
+            }
         }
     }
 
@@ -501,6 +507,8 @@ class AccountManagementForm extends AbstractForm
                 new RecipientAwareTextMimePart('text/plain', 'email_changeEmailNeedReactivation'),
             ]));
             $email->send();
+
+            $this->registerActivationMail(WCF::getUser());
         }
 
         $this->saved();

@@ -32,6 +32,7 @@ use wcf\util\UserRegistrationUtil;
  */
 final class EmailNewActivationCodeForm extends AbstractFormBuilderForm
 {
+    use TActivationMailFloodControl;
     use TUserAuthenticationFailureForm;
 
     public User $user;
@@ -138,8 +139,10 @@ final class EmailNewActivationCodeForm extends AbstractFormBuilderForm
     {
         AbstractForm::save();
 
+        $this->assertCanSendActivationMail($this->user);
         $this->updateUser();
         $this->sendActivationMail();
+        $this->registerActivationMail($this->user);
         $this->saved();
         $this->forwardToIndexPage();
     }
