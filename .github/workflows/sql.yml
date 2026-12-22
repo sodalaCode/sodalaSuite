@@ -4,12 +4,17 @@ on:
   push:
     branches:
     - "6.0"
-    - master
+    - "6.1"
+    - "6.2"
+    - "6.3"
     paths:
     - wcfsetup/setup/db/install.sql
   pull_request:
     paths:
     - wcfsetup/setup/db/install.sql
+
+permissions:
+  contents: read
 
 jobs:
   syntax:

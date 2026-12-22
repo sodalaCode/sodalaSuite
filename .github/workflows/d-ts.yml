@@ -8,6 +8,8 @@ on:
 jobs:
   export:
     name: "Export (${{ matrix.branch }})"
+    # The deploy key of WoltLab/d.ts is only available in the upstream repository.
+    if: github.repository == 'WoltLab/WCF'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
