@@ -455,7 +455,12 @@ if (COMPILER_TARGET_DEFAULT) {
 			
 			this._destroyEditor();
 			
-			this._tab.html(this._cachedTemplate).children().css({height: 'auto'});
+			// `jQuery.fn.html()` rewrites self-closing tags using a regular expression, which is not
+			// safe for HTML that has been serialized by the browser.
+			require(["WoltLabSuite/Core/Dom/Util"], ({ setInnerHtml }) => {
+				setInnerHtml(this._tab[0], this._cachedTemplate);
+				this._tab.children().css({height: 'auto'});
+			});
 		},
 		
 		/**
