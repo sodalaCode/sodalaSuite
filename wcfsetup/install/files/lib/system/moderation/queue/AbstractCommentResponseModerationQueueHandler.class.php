@@ -72,7 +72,7 @@ class AbstractCommentResponseModerationQueueHandler extends AbstractCommentComme
             }
 
             $comment = $comments[$responses[$queue->objectID]->commentID];
-            if ($this->getCommentManager($comment)->canModerate($comment->objectTypeID, $comment->objectID)) {
+            if ($this->canModerateComment($comment, WCF::getUser()->userID)) {
                 $assignUser = true;
             }
 
@@ -176,16 +176,8 @@ class AbstractCommentResponseModerationQueueHandler extends AbstractCommentComme
         if ($comment === null) {
             return false;
         }
-        $manager = $this->getCommentManager($comment);
-        if (!($manager instanceof ICommentPermissionManager)) {
-            return false;
-        }
 
-        return $manager->canModerateObject(
-            $comment->objectTypeID,
-            $comment->objectID,
-            UserProfileRuntimeCache::getInstance()->getObject($userID)
-        );
+        return $this->canModerateComment($comment, $userID);
     }
 
     /**

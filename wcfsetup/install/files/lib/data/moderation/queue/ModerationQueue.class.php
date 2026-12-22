@@ -6,6 +6,8 @@ use wcf\data\DatabaseObject;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\user\User;
 use wcf\data\user\UserProfile;
+use wcf\system\moderation\queue\IModerationQueueHandler;
+use wcf\system\moderation\queue\ModerationQueueManager;
 use wcf\system\WCF;
 
 /**
@@ -99,7 +101,18 @@ class ModerationQueue extends DatabaseObject
         ]);
         $row = $statement->fetchArray();
 
-        return $row !== false && $row['isAffected'];
+        if ($row === false || !$row['isAffected']) {
+            return false;
+        }
+
+        // The assignment is only a snapshot, the permissions of the user or the
+        // access to the reported content may have been revoked in the meantime.
+        $processor = ModerationQueueManager::getInstance()->getProcessor(null, null, $this->objectTypeID);
+        if (!($processor instanceof IModerationQueueHandler)) {
+            return false;
+        }
+
+        return (bool)$processor->isAffectedUser($this, $user->userID);
     }
 
     /**

@@ -63,7 +63,7 @@ class AbstractCommentCommentModerationQueueHandler extends AbstractModerationQue
             }
 
             $comment = $comments[$queue->objectID];
-            if ($this->getCommentManager($comment)->canModerate($comment->objectTypeID, $comment->objectID)) {
+            if ($this->canModerateComment($comment, WCF::getUser()->userID)) {
                 $assignUser = true;
             }
 
@@ -190,15 +190,30 @@ class AbstractCommentCommentModerationQueueHandler extends AbstractModerationQue
         if ($comment === null) {
             return false;
         }
+
+        return $this->canModerateComment($comment, $userID);
+    }
+
+    /**
+     * Returns true if the user is permitted to moderate the comment and has access
+     * to the object that it belongs to.
+     *
+     * @since 6.2
+     */
+    protected function canModerateComment(Comment $comment, int $userID): bool
+    {
         $manager = $this->getCommentManager($comment);
-        if (!($manager instanceof ICommentPermissionManager)) {
-            return false;
+        if ($manager instanceof ICommentPermissionManager) {
+            return $manager->canModerateObject(
+                $comment->objectTypeID,
+                $comment->objectID,
+                UserProfileRuntimeCache::getInstance()->getObject($userID)
+            );
         }
 
-        return $manager->canModerateObject(
-            $comment->objectTypeID,
-            $comment->objectID,
-            UserProfileRuntimeCache::getInstance()->getObject($userID)
-        );
+        // Other managers can evaluate the permissions of the current user only.
+        return $userID === WCF::getUser()->userID
+            && $manager->isAccessible($comment->objectID)
+            && $manager->canModerate($comment->objectTypeID, $comment->objectID);
     }
 }

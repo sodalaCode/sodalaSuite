@@ -386,6 +386,36 @@ class ModerationQueueManager extends SingletonFactory
     }
 
     /**
+     * Discards the assignments of a user or of all users. They are evaluated
+     * again on the next visit, see `forceUserAssignment()`.
+     *
+     * @since 6.2
+     */
+    public static function resetAssignments(?int $userID = null): void
+    {
+        if ($userID === null) {
+            $sql = "DELETE FROM wcf1_moderation_queue_to_user";
+            $statement = WCF::getDB()->prepare($sql);
+            $statement->execute();
+        } else {
+            $sql = "DELETE FROM wcf1_moderation_queue_to_user
+                    WHERE       userID = ?";
+            $statement = WCF::getDB()->prepare($sql);
+            $statement->execute([$userID]);
+        }
+
+        // This method is also called during the setup where no object types exist
+        // yet, therefore it must not depend on an instance of this class.
+        if ($userID === null) {
+            UserStorageHandler::getInstance()->resetAll('outstandingModerationCount');
+            UserStorageHandler::getInstance()->resetAll('unreadModerationCount');
+        } else {
+            UserStorageHandler::getInstance()->reset([$userID], 'outstandingModerationCount');
+            UserStorageHandler::getInstance()->reset([$userID], 'unreadModerationCount');
+        }
+    }
+
+    /**
      * Identifies and removes orphaned queues.
      *
      * @return void

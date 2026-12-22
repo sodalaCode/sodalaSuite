@@ -8,6 +8,7 @@ use wcf\system\cache\builder\UserGroupAssignmentCacheBuilder;
 use wcf\system\cache\builder\UserGroupCacheBuilder;
 use wcf\system\cache\builder\UserGroupPermissionCacheBuilder;
 use wcf\system\exception\SystemException;
+use wcf\system\moderation\queue\ModerationQueueManager;
 use wcf\system\user\storage\UserStorageHandler;
 use wcf\system\WCF;
 
@@ -125,6 +126,8 @@ class UserGroupEditor extends DatabaseObjectEditor implements IEditableCachedObj
             $statement->execute([$this->groupID, $id, $value]);
         }
         WCF::getDB()->commitTransaction();
+
+        ModerationQueueManager::resetAssignments();
     }
 
     /**

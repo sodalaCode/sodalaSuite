@@ -505,13 +505,7 @@ class UserEditForm extends UserAddForm
         }
 
         // remove assignments
-        $sql = "DELETE FROM wcf1_moderation_queue_to_user
-                WHERE       userID = ?";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([$this->user->userID]);
-
-        // reset moderation count
-        ModerationQueueManager::getInstance()->resetModerationCount($this->user->userID);
+        ModerationQueueManager::resetAssignments($this->user->userID);
         $this->saved();
 
         // reset password

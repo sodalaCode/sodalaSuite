@@ -81,7 +81,7 @@ class ArticleCommentManager extends AbstractCommentManager implements IViewableL
     public function canModerateObject(int $objectTypeID, int $objectID, UserProfile $user): bool
     {
         $articleContent = ViewableArticleContentRuntimeCache::getInstance()->getObject($objectID);
-        if (!$articleContent->articleContentID) {
+        if ($articleContent === null) {
             return false;
         }
         if (!$articleContent->getArticle()->canRead($user)) {
