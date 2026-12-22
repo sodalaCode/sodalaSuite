@@ -11,6 +11,7 @@ use wcf\system\form\builder\field\SelectFormField;
 use wcf\system\form\builder\field\ShowOrderFormField;
 use wcf\system\form\builder\field\TextFormField;
 use wcf\system\form\option\FormOptionHandler;
+use wcf\util\StringUtil;
 
 /**
  * Shows the contact option add form.
@@ -98,6 +99,9 @@ class ContactOptionAddForm extends AbstractFormOptionAddForm
         $optionList->sqlOrderBy = 'showOrder ASC';
         $optionList->readObjects();
 
-        return \array_map(static fn($option) => $option->getTitle(), $optionList->getObjects());
+        return \array_map(
+            static fn($option) => StringUtil::encodeHTML($option->getTitle()),
+            $optionList->getObjects()
+        );
     }
 }

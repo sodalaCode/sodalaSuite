@@ -5,7 +5,7 @@
 		{foreach from=$options item=category}
 			{foreach from=$category[categories] item=optionCategory}
 				<section class="section">
-					<h2 class="sectionTitle">{lang}wcf.user.option.category.{$optionCategory[object]->categoryName}{/lang}</h2>
+					<h2 class="sectionTitle">{'wcf.user.option.category.'|concat:$optionCategory[object]->categoryName|phrase}</h2>
 					
 					{foreach from=$optionCategory[options] item=userOption}
 						<dl>

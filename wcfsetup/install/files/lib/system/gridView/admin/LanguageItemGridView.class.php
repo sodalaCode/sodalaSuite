@@ -21,6 +21,7 @@ use wcf\system\view\filter\BooleanFilter;
 use wcf\system\view\filter\SelectFilter;
 use wcf\system\view\filter\TextFilter;
 use wcf\system\WCF;
+use wcf\util\StringUtil;
 
 /**
  * Grid view for the list of language items.
@@ -57,7 +58,7 @@ final class LanguageItemGridView extends AbstractGridView
                         #[\Override]
                         public function render(mixed $value, DatabaseObject $row): string
                         {
-                            return $this->availableLanguages[$value];
+                            return StringUtil::encodeHTML($this->availableLanguages[$value]);
                         }
                     }
                 )

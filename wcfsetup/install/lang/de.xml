@@ -3551,7 +3551,7 @@ Dateianhänge:
 <p><br></p>
 <p>E-Mail-Adresse: <a href="mailto:{$emailAddress}">{$emailAddress}</a></p>
 {foreach from=$options item=option}
-<p><strong>{unsafe:$option['title']}:</strong> {unsafe:$option['htmlValue']}</p>
+<p><strong>{$option['title']}:</strong> {unsafe:$option['htmlValue']}</p>
 {/foreach}
 {if !$attachments|empty}
 <p><br></p>

@@ -4,6 +4,7 @@ namespace wcf\system\gridView\renderer;
 
 use wcf\data\DatabaseObject;
 use wcf\system\WCF;
+use wcf\util\StringUtil;
 
 /**
  * Formats the content of a column as a phrase.
@@ -18,6 +19,9 @@ class PhraseColumnRenderer extends DefaultColumnRenderer
     #[\Override]
     public function render(mixed $value, DatabaseObject $row): string
     {
-        return WCF::getLanguage()->get($value);
+        $phrase = WCF::getLanguage()->get($value);
+
+        // `$value` has already been encoded, but the content of a phrase has not.
+        return $phrase === $value ? $value : StringUtil::encodeHTML($phrase);
     }
 }

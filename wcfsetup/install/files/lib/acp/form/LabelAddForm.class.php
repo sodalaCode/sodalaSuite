@@ -17,6 +17,7 @@ use wcf\system\form\builder\field\ShowOrderFormField;
 use wcf\system\form\builder\field\TextFormField;
 use wcf\system\WCF;
 use wcf\util\HtmlString;
+use wcf\util\StringUtil;
 
 /**
  * Shows the label add form.
@@ -76,7 +77,10 @@ class LabelAddForm extends AbstractFormBuilderForm
                 ->appendChildren([
                     SelectFormField::create('groupID')
                         ->label('wcf.acp.label.group')
-                        ->options($this->labelGroups, labelLanguageItems: false)
+                        ->options(
+                            \array_map(StringUtil::encodeHTML(...), $this->labelGroups),
+                            labelLanguageItems: false
+                        )
                         ->immutable($this->formAction !== 'create')
                         ->description('wcf.acp.label.group.permanentSelection')
                         ->required(),

@@ -11,6 +11,7 @@ use wcf\system\form\builder\field\BooleanFormField;
 use wcf\system\form\builder\field\ShowOrderFormField;
 use wcf\system\form\builder\field\TitleFormField;
 use wcf\system\form\builder\field\UploadFormField;
+use wcf\util\StringUtil;
 
 /**
  * Represents the reaction type add form.
@@ -103,6 +104,9 @@ class ReactionTypeAddForm extends AbstractFormBuilderForm
         $list = new ReactionTypeList();
         $list->readObjects();
 
-        return \array_map(static fn($option) => $option->getTitle(), $list->getObjects());
+        return \array_map(
+            static fn($option) => StringUtil::encodeHTML($option->getTitle()),
+            $list->getObjects()
+        );
     }
 }

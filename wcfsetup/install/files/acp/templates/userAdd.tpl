@@ -409,7 +409,7 @@
 								<dl>
 									<dt><label for="languageID">{lang}wcf.user.language{/lang}</label></dt>
 									<dd>
-										{htmlOptions options=$availableLanguages selected=$languageID name=languageID id=languageID disableEncoding=true}
+										{htmlOptions options=$availableLanguages selected=$languageID name=languageID id=languageID}
 									</dd>
 								</dl>
 

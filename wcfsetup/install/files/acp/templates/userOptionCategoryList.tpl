@@ -51,7 +51,7 @@
 							{event name='rowButtons'}
 						</td>
 						<td class="columnID">{$category->categoryID}</td>
-						<td class="columnTitle columnCategoryName"><a href="{link controller='UserOptionCategoryEdit' id=$category->categoryID}{/link}">{lang}wcf.user.option.category.{$category->categoryName}{/lang}</a></td>
+						<td class="columnTitle columnCategoryName"><a href="{link controller='UserOptionCategoryEdit' id=$category->categoryID}{/link}">{'wcf.user.option.category.'|concat:$category->categoryName|phrase}</a></td>
 						<td class="columnDigits columnOptions">{#$category->userOptions}</td>
 						<td class="columnDigits columnShowOrder">{#$category->showOrder}</td>
 						

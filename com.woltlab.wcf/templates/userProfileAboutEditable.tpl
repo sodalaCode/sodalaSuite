@@ -1,7 +1,7 @@
 {foreach from=$optionTree item=categoryLevel1}
 	{foreach from=$categoryLevel1[categories] item=categoryLevel2}
 		<section class="section">
-			<h2 class="sectionTitle">{lang}wcf.user.option.category.{$categoryLevel2[object]->categoryName}{/lang}</h2>
+			<h2 class="sectionTitle">{'wcf.user.option.category.'|concat:$categoryLevel2[object]->categoryName|phrase}</h2>
 			
 			{if $categoryLevel2[object]->categoryName == 'profile.personal' && MODULE_USER_RANK && $__wcf->session->getPermission('user.profile.canEditUserTitle')}
 				<dl>
