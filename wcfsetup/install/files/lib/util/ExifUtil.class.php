@@ -285,41 +285,169 @@ final class ExifUtil
             return self::getWebpWithoutExif($pathname);
         }
 
-        if (!\class_exists(\Imagick::class)) {
+        // The metadata of GIF files cannot be parsed and has never been removed.
+        if ($fileExtension === 'gif') {
             return null;
         }
 
-        $exifData = self::getExifData($pathname);
-        $hasIdf0 = ($exifData['IFD0'] ?? []) !== [];
-        $hasGPS = ($exifData['GPS'] ?? []) !== [];
-        $hasEXIF = ($exifData['EXIF'] ?? []) !== [];
-        if (!$hasIdf0 && !$hasGPS && !$hasEXIF) {
+        // Do not decode the image in order to remove the metadata. A tiny file can require
+        // several gigabytes of memory and saving the image again degrades its quality.
+        $filesize = \filesize($pathname);
+        if ($filesize === false || !FileUtil::checkMemoryLimit($filesize * 2.2)) {
+            return null;
+        }
+
+        $data = \file_get_contents($pathname);
+        if ($data === false) {
+            return null;
+        }
+
+        if ($fileExtension === 'jpg') {
+            $newData = self::getJpegWithoutMetadata(
+                $data,
+                self::getOrientation(self::getExifData($pathname)),
+            );
+        } else {
+            $newData = self::getPngWithoutMetadata($data);
+        }
+
+        if ($newData === null) {
             return null;
         }
 
         $tmpFile = FileUtil::getTemporaryFilename('fileWithoutExif_', ".{$fileExtension}");
+        \file_put_contents($tmpFile, $newData);
 
-        // Imagick may defer errors from reading a damaged image to any later
-        // call, writeImage() included, even after the file has been written.
-        try {
-            $img = new \Imagick($pathname);
+        return $tmpFile;
+    }
 
-            $profiles = $img->getImageProfiles('icc', true);
-            $img->stripImage();
-            if ($profiles !== []) {
-                $img->profileImage('icc', $profiles['icc']);
-            }
-
-            $img->writeImage($tmpFile);
-        } catch (\ImagickException) {
-            if (\file_exists($tmpFile)) {
-                \unlink($tmpFile);
-            }
-
+    /**
+     * Removes all application segments except for JFIF, Adobe and the ICC profile,
+     * as well as any data following the image. Returns `null` if there is nothing
+     * to remove.
+     */
+    private static function getJpegWithoutMetadata(string $data, int $orientation): ?string
+    {
+        if (!\str_starts_with($data, "\xFF\xD8")) {
             return null;
         }
 
-        return $tmpFile;
+        // The orientation is part of the EXIF data, but is required to display the image.
+        $orientationSegment = '';
+        if ($orientation !== self::ORIENTATION_ORIGINAL) {
+            $exif = "Exif\0\0MM\0\x2A" . \pack('NnnnNnnN', 8, 1, 0x0112, 3, 1, $orientation, 0, 0);
+            $orientationSegment = "\xFF\xE1" . \pack('n', \strlen($exif) + 2) . $exif;
+        }
+
+        $length = \strlen($data);
+        $output = "\xFF\xD8" . $orientationSegment;
+        $offset = 2;
+        $hasMetadata = false;
+
+        while (($offset = \strpos($data, "\xFF", $offset)) !== false) {
+            // Any number of fill bytes may precede the marker.
+            $offset += \strspn($data, "\xFF", $offset);
+            if ($offset >= $length) {
+                break;
+            }
+
+            $marker = \ord($data[$offset++]);
+            if ($marker === 0xD9) {
+                // Images that follow the first one contain their own metadata.
+                $output .= "\xFF\xD9";
+                $hasMetadata = $hasMetadata || $offset < $length;
+                break;
+            }
+
+            // Markers without a payload.
+            if ($marker <= 0x01 || ($marker >= 0xD0 && $marker <= 0xD8)) {
+                continue;
+            }
+
+            if ($offset + 2 > $length) {
+                break;
+            }
+
+            $segmentLength = \unpack('n', $data, $offset)[1];
+            if ($segmentLength < 2) {
+                return null;
+            }
+
+            $segment = "\xFF" . \chr($marker) . \substr($data, $offset, $segmentLength);
+            $offset += $segmentLength;
+
+            if ($marker === 0xFE) {
+                // Comments are dropped, but are not sufficient to create a new version of
+                // the file, because they are commonly used for the name of the encoder.
+            } elseif (
+                $marker > 0xE0
+                && $marker <= 0xEF
+                && $marker !== 0xEE
+                && !($marker === 0xE2 && \substr($segment, 4, 12) === "ICC_PROFILE\0")
+            ) {
+                if ($segment !== $orientationSegment) {
+                    $hasMetadata = true;
+                }
+            } else {
+                $output .= $segment;
+            }
+
+            if ($offset >= $length) {
+                break;
+            }
+
+            // The start of scan is followed by the compressed data that ends with
+            // the next marker that is neither an escaped byte nor a restart marker.
+            if ($marker === 0xDA) {
+                if (!\preg_match('~\xFF[^\x00\xD0-\xD7\xFF]~', $data, $matches, \PREG_OFFSET_CAPTURE, $offset)) {
+                    $output .= \substr($data, $offset);
+                    break;
+                }
+
+                $end = $matches[0][1];
+                $output .= \substr($data, $offset, $end - $offset);
+                $offset = $end;
+            }
+        }
+
+        return $hasMetadata ? $output : null;
+    }
+
+    /**
+     * Removes EXIF data, any text including XMP and any data following the image.
+     * Returns `null` if there is nothing to remove.
+     */
+    private static function getPngWithoutMetadata(string $data): ?string
+    {
+        $signature = "\x89PNG\r\n\x1A\n";
+        if (!\str_starts_with($data, $signature)) {
+            return null;
+        }
+
+        $length = \strlen($data);
+        $output = $signature;
+        $offset = 8;
+        $hasMetadata = false;
+
+        while ($offset + 12 <= $length) {
+            $chunkLength = \unpack('N', $data, $offset)[1] + 12;
+            $type = \substr($data, $offset + 4, 4);
+
+            if (\in_array($type, ['eXIf', 'iTXt', 'tEXt', 'zTXt'], true)) {
+                $hasMetadata = true;
+            } else {
+                $output .= \substr($data, $offset, $chunkLength);
+            }
+
+            $offset += $chunkLength;
+
+            if ($type === 'IEND') {
+                $hasMetadata = $hasMetadata || $offset < $length;
+                break;
+            }
+        }
+
+        return $hasMetadata ? $output : null;
     }
 
     private static function getWebpWithoutExif(string $pathname): ?string

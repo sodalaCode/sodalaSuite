@@ -5,6 +5,7 @@ namespace wcf\system\image\adapter;
 use wcf\system\event\EventHandler;
 use wcf\system\exception\SystemException;
 use wcf\system\image\adapter\exception\ImageNotProcessable;
+use wcf\util\FileUtil;
 use wcf\util\StringUtil;
 
 /**
@@ -103,6 +104,17 @@ class ImagickImageAdapter implements IImageAdapter, ISingleFrameImageAdapter, IW
     {
         try {
             $this->imagick->clear();
+
+            // The frames of a GIF can be larger than the dimensions of the image that
+            // have been validated by the caller, therefore check the frame itself.
+            $this->imagick->pingImage($filename . '[0]');
+            $width = $this->imagick->getImageWidth();
+            $height = $this->imagick->getImageHeight();
+            $this->imagick->clear();
+            if (!FileUtil::checkMemoryLimit($width * $height * 4 * 2.1)) {
+                throw new \ImagickException("The dimensions of the first frame exceed the available memory.");
+            }
+
             $this->imagick->readImage($filename . '[0]');
         } catch (\ImagickException $e) {
             throw new ImageNotProcessable($filename, $e);

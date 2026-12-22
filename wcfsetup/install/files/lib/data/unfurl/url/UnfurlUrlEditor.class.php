@@ -49,7 +49,9 @@ class UnfurlUrlEditor extends DatabaseObjectEditor
         $binFile = FileUtil::getTemporaryFilename(extension: 'bin');
 
         try {
-            $imageAdapter->loadFile($file);
+            // Decoding all frames of an animated image could exceed the memory
+            // that has been checked above by far.
+            $imageAdapter->loadSingleFrameFromFile($file);
             $thumbnail = $imageAdapter->createThumbnail(UnfurlUrl::THUMBNAIL_WIDTH, UnfurlUrl::THUMBNAIL_HEIGHT);
             $imageAdapter->saveImageAs($thumbnail, $webpFile, 'webp', 80);
 
