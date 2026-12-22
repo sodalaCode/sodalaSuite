@@ -60,7 +60,7 @@ final class NewPasswordForm extends AbstractFormBuilderForm
             if (!$this->user->lostPasswordKey) {
                 $this->throwInvalidLinkException();
             }
-            if (!\hash_equals($this->user->lostPasswordKey, $this->lostPasswordKey)) {
+            if (!\hash_equals($this->user->lostPasswordKey, self::getKeyHash($this->lostPasswordKey))) {
                 $this->throwInvalidLinkException();
             }
             // expire lost password requests after a day
@@ -82,7 +82,13 @@ final class NewPasswordForm extends AbstractFormBuilderForm
             if (!$this->user->userID) {
                 throw new IllegalLinkException();
             }
-            if (!\hash_equals($this->user->lostPasswordKey, WCF::getSession()->getVar('lostPasswordRequest')['key'])) {
+            if (
+                !$this->user->lostPasswordKey
+                || !\hash_equals(
+                    $this->user->lostPasswordKey,
+                    WCF::getSession()->getVar('lostPasswordRequest')['key']
+                )
+            ) {
                 $this->throwInvalidLinkException();
             }
         }
@@ -114,6 +120,16 @@ final class NewPasswordForm extends AbstractFormBuilderForm
                         )),
                 ])
         );
+    }
+
+    /**
+     * Returns the value that is stored for a key that has been sent to the user. The key grants
+     * access to the account, therefore it must not be readable in a copy of the database.
+     * The length matches the size of the column.
+     */
+    public static function getKeyHash(#[\SensitiveParameter] string $lostPasswordKey): string
+    {
+        return \substr(\hash('sha256', $lostPasswordKey), 0, 40);
     }
 
     private function validatePassword(PasswordFormField $formField): void

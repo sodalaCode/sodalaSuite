@@ -8,12 +8,13 @@ use wcf\data\user\User;
 use wcf\data\user\UserAction;
 use wcf\data\user\UserEditor;
 use wcf\data\user\UserList;
+use wcf\form\NewPasswordForm;
 use wcf\system\background\BackgroundQueueHandler;
 use wcf\system\clipboard\ClipboardHandler;
 use wcf\system\email\Email;
+use wcf\system\email\LostPasswordMailbox;
 use wcf\system\email\mime\MimePartFacade;
 use wcf\system\email\mime\RecipientAwareTextMimePart;
-use wcf\system\email\UserMailbox;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\SystemException;
 use wcf\system\request\LinkHandler;
@@ -32,6 +33,11 @@ class SendNewPasswordWorker extends AbstractWorker
      * @inheritDoc
      */
     protected $limit = 20;
+
+    /**
+     * @var array<int, string>
+     */
+    private array $lostPasswordKeys = [];
 
     /**
      * @inheritDoc
@@ -113,11 +119,13 @@ class SendNewPasswordWorker extends AbstractWorker
         $userAction = new UserAction([$userEditor], 'update', [
             'data' => [
                 'password' => null,
-                'lostPasswordKey' => $lostPasswordKey,
+                'lostPasswordKey' => NewPasswordForm::getKeyHash($lostPasswordKey),
                 'lastLostPasswordRequestTime' => $lastLostPasswordRequestTime,
             ],
         ]);
         $userAction->executeAction();
+
+        $this->lostPasswordKeys[$userEditor->userID] = $lostPasswordKey;
     }
 
     /**
@@ -135,7 +143,7 @@ class SendNewPasswordWorker extends AbstractWorker
             TIME_NOW,
             \bin2hex(\random_bytes(8))
         ));
-        $email->addRecipient(new UserMailbox($user));
+        $email->addRecipient(new LostPasswordMailbox($user, $this->lostPasswordKeys[$user->userID]));
         $email->setSubject($user->getLanguage()->getDynamicVariable('wcf.acp.user.sendNewPassword.mail.subject'));
         $email->setBody(new MimePartFacade([
             new RecipientAwareTextMimePart('text/html', 'email_sendNewPassword'),

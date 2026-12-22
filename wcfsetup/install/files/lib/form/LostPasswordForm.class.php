@@ -6,9 +6,9 @@ use ParagonIE\ConstantTime\Hex;
 use wcf\data\user\User;
 use wcf\data\user\UserAction;
 use wcf\system\email\Email;
+use wcf\system\email\LostPasswordMailbox;
 use wcf\system\email\mime\MimePartFacade;
 use wcf\system\email\mime\RecipientAwareTextMimePart;
-use wcf\system\email\UserMailbox;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\NamedUserException;
 use wcf\system\flood\FloodControl;
@@ -167,7 +167,7 @@ final class LostPasswordForm extends AbstractFormBuilderForm
         // save key and request time in database
         $this->objectAction = new UserAction([$this->user], 'update', [
             'data' => \array_merge($this->additionalFields, [
-                'lostPasswordKey' => $lostPasswordKey,
+                'lostPasswordKey' => NewPasswordForm::getKeyHash($lostPasswordKey),
                 'lastLostPasswordRequestTime' => TIME_NOW,
             ]),
         ]);
@@ -177,7 +177,7 @@ final class LostPasswordForm extends AbstractFormBuilderForm
         $this->user = new User($this->user->userID);
 
         $email = new Email();
-        $email->addRecipient(new UserMailbox($this->user));
+        $email->addRecipient(new LostPasswordMailbox($this->user, $lostPasswordKey));
         $email->setSubject($this->user->getLanguage()->getDynamicVariable('wcf.user.lostPassword.mail.subject'));
         $email->setBody(new MimePartFacade([
             new RecipientAwareTextMimePart('text/html', 'email_lostPassword'),
