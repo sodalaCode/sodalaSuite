@@ -9,6 +9,7 @@ use wcf\data\paid\subscription\user\PaidSubscriptionUser;
 use wcf\data\paid\subscription\user\PaidSubscriptionUserAction;
 use wcf\data\user\User;
 use wcf\system\exception\SystemException;
+use wcf\system\WCF;
 
 /**
  * IPaymentType implementation for paid subscriptions.
@@ -64,6 +65,15 @@ class PaidSubscriptionPaymentType extends AbstractPaymentType
             );
             if ($logEntry !== null) {
                 throw new SystemException('transaction already processed');
+            }
+
+            if ($status == 'reversed' || $status == 'canceled_reversal') {
+                $this->validateParentTransaction(
+                    $paymentMethodObjectTypeID,
+                    $user,
+                    $subscription,
+                    $transactionDetails
+                );
             }
 
             $logMessage = '';
@@ -136,6 +146,45 @@ class PaidSubscriptionPaymentType extends AbstractPaymentType
             ]);
             $action->executeAction();
             throw $e;
+        }
+    }
+
+    /**
+     * The token is controlled by the client, the reversal of a payment that has never been
+     * accepted must not affect the subscription of the user.
+     *
+     * @param int $paymentMethodObjectTypeID
+     * @param mixed[] $transactionDetails
+     * @throws SystemException
+     */
+    private function validateParentTransaction(
+        $paymentMethodObjectTypeID,
+        User $user,
+        PaidSubscription $subscription,
+        array $transactionDetails
+    ): void {
+        // PayPal always provides the id of the original payment, other payment methods do not.
+        if (!isset($transactionDetails['parent_txn_id'])) {
+            return;
+        }
+
+        $sql = "SELECT  COUNT(*)
+                FROM    wcf1_paid_subscription_transaction_log
+                WHERE   paymentMethodObjectTypeID = ?
+                    AND transactionID = ?
+                    AND userID = ?
+                    AND subscriptionID = ?
+                    AND logMessage = ?";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([
+            $paymentMethodObjectTypeID,
+            $transactionDetails['parent_txn_id'],
+            $user->userID,
+            $subscription->subscriptionID,
+            'payment completed',
+        ]);
+        if (!$statement->fetchSingleColumn()) {
+            throw new SystemException('unknown parent transaction');
         }
     }
 }
