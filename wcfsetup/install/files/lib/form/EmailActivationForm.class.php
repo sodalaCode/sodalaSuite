@@ -136,6 +136,8 @@ final class EmailActivationForm extends AbstractFormBuilderForm
                 'email' => $this->user->newEmail,
                 'newEmail' => '',
                 'reactivationCode' => 0,
+                // Revoke the link that has been sent to the previous address.
+                'lostPasswordKey' => '',
             ];
 
             // enable new email
