@@ -193,8 +193,8 @@ class ReactionTypeAction extends AbstractDatabaseObjectAction implements IToggle
             ]);
 
             // Delete outdated reaction type icon.
-            if (isset($object->iconFile) && \file_exists(WCF_DIR . 'images/reaction/' . $object->iconFile)) {
-                @\unlink(WCF_DIR . 'images/reaction/' . $object->iconFile);
+            if (isset($object->iconFile)) {
+                @\unlink(WCF_DIR . 'images/reaction/' . \basename($object->iconFile));
             }
         }
 

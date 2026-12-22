@@ -96,7 +96,7 @@ class TrophyAction extends AbstractDatabaseObjectAction implements IToggleAction
 
         foreach ($this->getObjects() as $trophy) {
             if ($trophy->iconFile) {
-                @\unlink(WCF_DIR . 'images/trophy/' . $trophy->iconFile);
+                @\unlink(WCF_DIR . 'images/trophy/' . \basename($trophy->iconFile));
             }
         }
 
@@ -207,6 +207,11 @@ class TrophyAction extends AbstractDatabaseObjectAction implements IToggleAction
         $this->readString('tmpHash');
         $this->readInteger('trophyID', true);
 
+        // The value becomes a part of the path, see `upload()`.
+        if (!\preg_match('~\A[a-f0-9]{40}\z~', $this->parameters['tmpHash'])) {
+            throw new UserInputException('tmpHash');
+        }
+
         if ($this->parameters['trophyID']) {
             $this->parameters['trophy'] = new Trophy($this->parameters['trophyID']);
 
@@ -295,7 +300,9 @@ class TrophyAction extends AbstractDatabaseObjectAction implements IToggleAction
                 if (@\rename($oldFilename, WCF_DIR . 'images/trophy/' . $filename)) {
                     // delete old file if it has a different file extension
                     if ($trophy->iconFile != $filename) {
-                        @\unlink(WCF_DIR . 'images/trophy/' . $trophy->iconFile);
+                        if ($trophy->iconFile) {
+                            @\unlink(WCF_DIR . 'images/trophy/' . \basename($trophy->iconFile));
+                        }
 
                         $trophyEditor = new TrophyEditor($trophy);
                         $trophyEditor->update([

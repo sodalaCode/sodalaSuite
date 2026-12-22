@@ -107,12 +107,15 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
         StyleHandler::getInstance()->resetStylesheet($this->getDecoratedObject());
 
         // remove custom images
-        if ($this->imagePath && $this->imagePath != 'images/') {
-            $this->removeDirectory($this->imagePath);
+        if ($this->imagePath && \str_starts_with($this->imagePath, 'images/')) {
+            $directory = \substr($this->imagePath, \strlen('images/'));
+            if (\trim($directory, '/.') !== '' && $this->isImagePath($directory)) {
+                $this->removeDirectory($this->imagePath);
+            }
         }
 
         // delete preview image
-        if ($this->image) {
+        if ($this->image && $this->isImagePath($this->image)) {
             @\unlink(WCF_DIR . 'images/' . $this->image);
         }
 
@@ -140,6 +143,15 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
         }
 
         return \count($styleList);
+    }
+
+    /**
+     * Returns true if the path, which is relative to the directory `images/`,
+     * does not leave this directory.
+     */
+    private function isImagePath(string $path): bool
+    {
+        return !\in_array('..', \explode('/', FileUtil::unifyDirSeparator($path)), true);
     }
 
     /**
@@ -941,14 +953,14 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
         $styleTar = new TarWriter($styleTarName, true);
 
         // append style preview image
-        if ($this->image && @\file_exists(WCF_DIR . 'images/' . $this->image)) {
+        if ($this->image && $this->isImagePath($this->image) && @\file_exists(WCF_DIR . 'images/' . $this->image)) {
             $styleTar->add(
                 WCF_DIR . 'images/' . $this->image,
                 '',
                 FileUtil::addTrailingSlash(\dirname(WCF_DIR . 'images/' . $this->image))
             );
         }
-        if ($this->image2x && @\file_exists(WCF_DIR . 'images/' . $this->image2x)) {
+        if ($this->image2x && $this->isImagePath($this->image2x) && @\file_exists(WCF_DIR . 'images/' . $this->image2x)) {
             $styleTar->add(
                 WCF_DIR . 'images/' . $this->image2x,
                 '',
