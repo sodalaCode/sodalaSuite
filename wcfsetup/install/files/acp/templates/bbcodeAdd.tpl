@@ -297,7 +297,8 @@
 			});
 		}
 
-		button.addEventListener("click", () => openFontAwesomePicker());
+		// The icon can only be set for BBCodes that provide a button.
+		button?.addEventListener("click", () => openFontAwesomePicker());
 	});
 </script>
 
