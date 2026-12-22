@@ -191,7 +191,7 @@ class ModerationQueueReportAction extends ModerationQueueAction
         $this->readString('message');
         if (\mb_strlen($this->parameters['message']) > 64000) {
             // we allow only up to 64.000 characters (~1.5 below TEXT maximum)
-            $this->parameters['message'] = \mb_substr($this->parameters['messages'], 0, 64000);
+            $this->parameters['message'] = \mb_substr($this->parameters['message'], 0, 64000);
         }
 
         $requests = FloodControl::getInstance()->countContent(
