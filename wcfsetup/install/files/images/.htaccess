@@ -1,0 +1,5 @@
+<IfModule mod_headers.c>
+	# Files in this directory must never be able to execute scripts.
+	Header always set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; sandbox"
+	Header always set X-Content-Type-Options "nosniff"
+</IfModule>
