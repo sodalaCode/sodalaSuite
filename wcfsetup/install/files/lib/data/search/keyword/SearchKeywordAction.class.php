@@ -19,6 +19,11 @@ use wcf\system\WCF;
 class SearchKeywordAction extends AbstractDatabaseObjectAction implements ISearchAction
 {
     /**
+     * Number of searches that are required before a keyword is suggested to other users.
+     */
+    private const MINIMUM_SEARCHES = 5;
+
+    /**
      * @inheritDoc
      */
     protected $className = SearchKeywordEditor::class;
@@ -47,13 +52,18 @@ class SearchKeywordAction extends AbstractDatabaseObjectAction implements ISearc
     {
         $list = [];
 
-        // find users
+        // The list contains everything that has ever been searched for, rarely used
+        // keywords could reveal the search queries of individual users.
         $sql = "SELECT      *
                 FROM        wcf1_search_keyword
                 WHERE       keyword LIKE ?
+                        AND searches >= ?
                 ORDER BY    searches DESC";
         $statement = WCF::getDB()->prepare($sql, 10);
-        $statement->execute([WCF::getDB()->escapeLikeValue($this->parameters['data']['searchString']) . '%']);
+        $statement->execute([
+            WCF::getDB()->escapeLikeValue($this->parameters['data']['searchString']) . '%',
+            self::MINIMUM_SEARCHES,
+        ]);
         while ($row = $statement->fetchArray()) {
             $list[] = [
                 'label' => $row['keyword'],
