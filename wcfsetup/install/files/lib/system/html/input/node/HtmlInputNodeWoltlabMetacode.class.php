@@ -71,7 +71,10 @@ class HtmlInputNodeWoltlabMetacode extends AbstractHtmlInputNode
         /** @var IMetacodeConverter[] $converters */
         $converters = [];
 
-        /** @var \DOMElement $element */
+        // The attributes must be validated before any converter is invoked. Converters can
+        // split elements, the resulting copies are not part of `$elements`.
+        $elements = $this->removeInvalidElements($elements, $htmlNodeProcessor);
+
         foreach ($elements as $element) {
             if (DOMUtil::isRemoved($element) || $element->parentNode === null) {
                 // ignore elements that existed, but have been removed
@@ -79,14 +82,7 @@ class HtmlInputNodeWoltlabMetacode extends AbstractHtmlInputNode
                 continue;
             }
 
-            $actualName = $element->getAttribute('data-name');
-            $name = \mb_strtolower($actualName);
-            if ($name !== $actualName) {
-                // Normalize the attribute name even if no further processing is
-                // performed.
-                $element->setAttribute('data-name', $name);
-            }
-
+            $name = $element->getAttribute('data-name');
             if ($name === 'abstract') {
                 continue;
             }
@@ -100,14 +96,6 @@ class HtmlInputNodeWoltlabMetacode extends AbstractHtmlInputNode
             }
 
             $attributes = $htmlNodeProcessor->parseAttributes($element->getAttribute('data-attributes'));
-            if (!$this->validateAttributes($name, $attributes)) {
-                // The attributes violate the definition of the bbcode, discard the
-                // element but keep its content.
-                DOMUtil::removeNode($element, true);
-
-                continue;
-            }
-
             if ($attributes === []) {
                 // Drop the empty 'data-attributes' attribute. This saves some storage
                 // for common parameterless BBCodes and makes the edit history more useful.
@@ -181,6 +169,40 @@ class HtmlInputNodeWoltlabMetacode extends AbstractHtmlInputNode
                 DOMUtil::removeNode($element, true);
             }
         }
+    }
+
+    /**
+     * Normalizes the names of the elements and removes those with attributes that violate
+     * the definition of the bbcode, but keeps their content.
+     *
+     * @param \DOMElement[] $elements
+     * @return list<\DOMElement>
+     */
+    private function removeInvalidElements(array $elements, AbstractHtmlNodeProcessor $htmlNodeProcessor): array
+    {
+        $validElements = [];
+        foreach ($elements as $element) {
+            $actualName = $element->getAttribute('data-name');
+            $name = \mb_strtolower($actualName);
+            if ($name !== $actualName) {
+                // Normalize the attribute name even if no further processing is
+                // performed.
+                $element->setAttribute('data-name', $name);
+            }
+
+            if ($name !== 'abstract' && !isset($this->simpleMapping[$name])) {
+                $attributes = $htmlNodeProcessor->parseAttributes($element->getAttribute('data-attributes'));
+                if (!$this->validateAttributes($name, $attributes)) {
+                    DOMUtil::removeNode($element, true);
+
+                    continue;
+                }
+            }
+
+            $validElements[] = $element;
+        }
+
+        return $validElements;
     }
 
     /**
