@@ -114,7 +114,7 @@ final class EmailMultifactorMethod implements IMultifactorMethod
     /**
      * Sends the email containing the one time code.
      */
-    private function sendEmail(Setup $setup, string $code): void
+    private function sendEmail(Setup $setup, #[\SensitiveParameter] string $code): void
     {
         $email = new SimpleEmail();
         $email->setRecipient($setup->getUser());

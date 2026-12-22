@@ -161,7 +161,12 @@ final class StringUtil
     {
         $string = self::unifyNewlines($string);
 
-        return \str_replace(["\\", "'", '"', "\n", "/"], ["\\\\", "\\'", '\\"', '\\n', '\\/'], $string);
+        // The `<` is escaped, because `<!--` changes the way how the content of `<script>` is parsed.
+        return \str_replace(
+            ["\\", "'", '"', "\n", "/", '<'],
+            ["\\\\", "\\'", '\\"', '\\n', '\\/', '\\u003C'],
+            $string
+        );
     }
 
     /**
@@ -564,7 +569,12 @@ final class StringUtil
         // initialize length counter with the ending length
         $totalLength = \mb_strlen($etc);
 
-        \preg_match_all('/(<\/?([\w+]+)[^>]*>)?([^<>]*)/', $string, $tags, \PREG_SET_ORDER);
+        \preg_match_all(
+            '/(<\/?([\w+]+)(?:[^<>"\']++|"[^"]*+"|\'[^\']*+\')*+>)?([^<>]*)/',
+            $string,
+            $tags,
+            \PREG_SET_ORDER
+        );
 
         foreach ($tags as $tag) {
             // ignore void elements

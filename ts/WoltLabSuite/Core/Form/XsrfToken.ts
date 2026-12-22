@@ -15,14 +15,25 @@ function isInput(node: Node): node is HTMLInputElement {
 }
 
 export function setup(): void {
-  const token = getXsrfToken();
-
   wheneverFirstSeen(".xsrfTokenInput", (node) => {
     if (!isInput(node)) {
       return;
     }
 
-    node.value = token;
+    node.value = getXsrfToken();
     node.classList.add("xsrfTokenInputHandled");
   });
+
+  // The token is renewed by a login that could have taken place in another tab after
+  // this page was loaded.
+  document.addEventListener(
+    "submit",
+    (event) => {
+      const token = getXsrfToken();
+      (event.target as HTMLFormElement).querySelectorAll<HTMLInputElement>("input.xsrfTokenInput").forEach((input) => {
+        input.value = token;
+      });
+    },
+    { capture: true },
+  );
 }

@@ -25,9 +25,11 @@ use wcf\system\form\builder\field\TitleFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\builder\IFormDocument;
+use wcf\system\html\metacode\converter\UrlMetacodeConverter;
 use wcf\system\page\handler\ILookupPageHandler;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
+use wcf\util\StringUtil;
 
 /**
  * Shows the menu item add form.
@@ -113,7 +115,7 @@ class MenuItemAddForm extends AbstractFormBuilderForm
 
             $pageOptions[] = [
                 'depth' => $page->getDepth() - 1,
-                'label' => $page->name,
+                'label' => StringUtil::encodeHTML($page->name),
                 'isSelectable' => $isSelectable,
                 'value' => $page->pageID,
             ];
@@ -132,12 +134,12 @@ class MenuItemAddForm extends AbstractFormBuilderForm
                                 $result[] = [
                                     'depth' => $menuItem->getDepth(),
                                     'isSelectable' => $menuItem->itemID !== $this->formObject?->itemID,
-                                    'label' => $menuItem->getTitle(),
+                                    'label' => StringUtil::encodeHTML($menuItem->getTitle()),
                                     'value' => $menuItem->getObjectID(),
                                 ];
                             }
                             return $result;
-                        }, true),
+                        }, true, false),
                     TitleFormField::create()
                         ->i18n()
                         ->required()
@@ -239,6 +241,24 @@ class MenuItemAddForm extends AbstractFormBuilderForm
                         ->i18n()
                         ->required()
                         ->languageItemPattern('wcf.menu.item.externalURL\d+')
+                        ->addValidator(
+                            new FormFieldValidator('scheme', static function (TextFormField $formField) {
+                                foreach ((array)$formField->getValue() as $url) {
+                                    // The value is resolved if it is the name of a phrase.
+                                    if (
+                                        !UrlMetacodeConverter::hasAllowedScheme($url)
+                                        || !UrlMetacodeConverter::hasAllowedScheme(WCF::getLanguage()->get($url))
+                                    ) {
+                                        $formField->addValidationError(new FormFieldValidationError(
+                                            'invalid',
+                                            'wcf.form.field.url.error.invalid'
+                                        ));
+
+                                        break;
+                                    }
+                                }
+                            })
+                        )
                         ->addDependency(
                             ValueFormFieldDependency::create('isInternalLinkDependency')
                                 ->fieldId('isInternalLink')

@@ -30,7 +30,22 @@ final class UserUtil
         // (b) C1 control characters (U+0080 - U+009F) are unacceptable.
         // (c) The comma is unacceptable (used as a separator in lists).
         // (d) Invalid UTF-8 sequences are unacceptable.
-        if (!\preg_match('/^[^\x00-\x1F\x7F\x{0080}-\x{009F},]+$/u', $name)) {
+        if (!\preg_match('/^[^\x00-\x1F\x7F\x{0080}-\x{009F},]+$/uD', $name)) {
+            return false;
+        }
+
+        // Characters that are invisible or alter the direction of the text can be
+        // used to imitate the name of another user. The zero width (non-)joiner and
+        // the variation selectors are required by some scripts and emojis, they are
+        // ignored by the collation of the database when searching for existing names.
+        $invisible = '\p{Cf}\p{Zl}\p{Zp}\p{Co}'
+            . '\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{2800}\x{3164}\x{FFA0}\x{E0100}-\x{E01EF}';
+        if (\preg_match('/(?![\x{200C}\x{200D}])[' . $invisible . ']/u', $name)) {
+            return false;
+        }
+
+        // The same applies to any other whitespace than a single space.
+        if (\preg_match('/(?! )\p{Zs}|  /u', $name)) {
             return false;
         }
 

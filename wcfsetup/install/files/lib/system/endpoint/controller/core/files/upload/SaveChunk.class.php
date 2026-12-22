@@ -128,6 +128,12 @@ final class SaveChunk implements IController
                     throw new UserInputException('validation', $exception->getType());
                 }
 
+                if (FileProcessor::getInstance()->hasExceededUploadLimit($processor, $context)) {
+                    (new FileEditor($file))->delete();
+
+                    throw new UserInputException('preflight', 'tooManyFiles');
+                }
+
                 if (FileProcessor::getInstance()->canAdopt($processor, $file, $context)) {
                     $processor->adopt($file, $context);
                 }

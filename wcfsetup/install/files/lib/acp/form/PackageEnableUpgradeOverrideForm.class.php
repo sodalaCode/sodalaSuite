@@ -2,6 +2,7 @@
 
 namespace wcf\acp\form;
 
+use wcf\acp\page\PackageListPage;
 use wcf\data\package\update\server\PackageUpdateServer;
 use wcf\form\AbstractForm;
 use wcf\form\AbstractFormBuilderForm;
@@ -11,8 +12,11 @@ use wcf\system\form\builder\field\BooleanFormField;
 use wcf\system\form\builder\field\RejectEverythingFormField;
 use wcf\system\form\builder\TemplateFormNode;
 use wcf\system\registry\RegistryHandler;
+use wcf\system\request\LinkHandler;
 use wcf\system\request\RouteHandler;
 use wcf\system\WCF;
+use wcf\util\HeaderUtil;
+use wcf\util\StringUtil;
 
 /**
  * Allows enabling the package upgrade override.
@@ -110,6 +114,7 @@ final class PackageEnableUpgradeOverrideForm extends AbstractFormBuilderForm
             $this->checkRequiredPhpExtensions(),
             $this->checkMinimumDatabaseVersion(),
             $this->checkForTls(),
+            $this->checkForDuplicateEmailAddresses(),
             ...$parameters['issues'],
         ];
 
@@ -283,6 +288,54 @@ final class PackageEnableUpgradeOverrideForm extends AbstractFormBuilderForm
     }
 
     /**
+     * @return ?array{title: string, description: string}
+     */
+    private function checkForDuplicateEmailAddresses(): ?array
+    {
+        $sql = "SELECT   email, GROUP_CONCAT(userID ORDER BY userID SEPARATOR ', ') AS userIDs
+                FROM     wcf1_user
+                GROUP BY email
+                HAVING   COUNT(*) > 1
+                ORDER BY email";
+        $statement = WCF::getDB()->prepare($sql, 20);
+        $statement->execute();
+        $duplicates = $statement->fetchMap('email', 'userIDs');
+
+        if ($duplicates === []) {
+            return null;
+        }
+
+        $isGerman = WCF::getLanguage()->getFixedLanguageCode() === 'de';
+
+        $list = \implode(
+            '<br>',
+            \array_map(
+                static function (string $email, string $userIDs) use ($isGerman): string {
+                    if ($email === '') {
+                        $email = $isGerman ? '(leer)' : '(empty)';
+                    }
+
+                    return \sprintf('%s: %s', StringUtil::encodeHTML($email), $userIDs);
+                },
+                \array_map('\strval', \array_keys($duplicates)),
+                \array_values($duplicates)
+            )
+        );
+
+        if ($isGerman) {
+            return [
+                'title' => 'Doppelte E-Mail-Adressen',
+                'description' => 'Mehrere Benutzerkonten verwenden dieselbe E-Mail-Adresse. Ab WoltLab Suite 6.3 müssen E-Mail-Adressen eindeutig sein, bitte führen Sie die betroffenen Benutzerkonten zusammen oder ändern Sie deren E-Mail-Adressen. Betroffene E-Mail-Adressen (Benutzer-IDs):<br>' . $list,
+            ];
+        } else {
+            return [
+                'title' => 'Duplicate email addresses',
+                'description' => 'Multiple user accounts share the same email address. Starting with WoltLab Suite 6.3, email addresses must be unique, please merge the affected user accounts or change their email addresses. Affected email addresses (user IDs):<br>' . $list,
+            ];
+        }
+    }
+
+    /**
      * @inheritDoc
      */
     public function save()
@@ -296,8 +349,8 @@ final class PackageEnableUpgradeOverrideForm extends AbstractFormBuilderForm
         );
 
         $formData = $this->form->getData();
-        if ($formData['data']['enable']) {
-            $this->isEnabled = true;
+        $enable = (bool)$formData['data']['enable'];
+        if ($enable) {
             RegistryHandler::getInstance()->set('com.woltlab.wcf', $overrideKey, (string)\TIME_NOW);
         } else {
             $this->isEnabled = false;
@@ -309,6 +362,18 @@ final class PackageEnableUpgradeOverrideForm extends AbstractFormBuilderForm
         RegistryHandler::getInstance()->delete('com.woltlab.wcf', PackageUpdateServer::class . "\0upgradeOverride_6.0");
 
         PackageUpdateServer::resetAll();
+
+        if ($enable) {
+            $this->saved();
+
+            \http_response_code(303);
+            HeaderUtil::redirect(LinkHandler::getInstance()->getControllerLink(
+                PackageListPage::class,
+                ['searchForUpdates' => 1],
+            ));
+
+            exit;
+        }
 
         $this->form->cleanup();
         $this->buildForm();

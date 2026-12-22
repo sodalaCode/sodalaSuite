@@ -26,6 +26,11 @@ use wcf\system\WCF;
  */
 class UserMailForm extends AbstractFormBuilderForm
 {
+    /**
+     * @inheritDoc
+     */
+    public $neededPermissions = ['admin.user.canMailUser'];
+
     #[\Override]
     public function readParameters(): void
     {

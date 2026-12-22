@@ -114,14 +114,8 @@ class MessageHtmlInputFilter implements IHtmlInputFilter
             'data-name' => 'Text',
         ]);
 
-        // metacode markers
-        $definition->addElement('woltlab-metacode-marker', 'Inline', 'Empty', '', [
-            'data-attributes' => 'Text',
-            'data-name' => 'Text',
-            'data-source' => 'Text',
-            'data-use-text' => 'Text',
-            'data-uuid' => 'Text',
-        ]);
+        // `<woltlab-metacode-marker>` is not part of the accepted input format. The markers
+        // are created from the bbcodes after the HTML has been filtered.
 
         // add data-attachment-id="" for <img>
         $definition->addAttribute('img', 'data-attachment-id', 'Number');

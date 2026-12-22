@@ -2,6 +2,7 @@
 
 namespace wcf\form;
 
+use ParagonIE\ConstantTime\Hex;
 use wcf\data\contact\option\ContactOption;
 use wcf\data\contact\option\ContactOptionList;
 use wcf\data\contact\recipient\ContactRecipient;
@@ -25,6 +26,7 @@ use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
 use wcf\util\HeaderUtil;
 use wcf\util\HtmlString;
+use wcf\util\StringUtil;
 use wcf\util\UserUtil;
 
 /**
@@ -54,11 +56,13 @@ class ContactForm extends AbstractFormBuilderForm
             TextFormField::create('name')
                 ->label('wcf.contact.sender')
                 ->required()
-                ->censorship()
+                ->censorship(!WCF::getUser()->userID)
+                ->immutable((bool)WCF::getUser()->userID)
                 ->value(WCF::getUser()->username ?: ''),
             EmailFormField::create('email')
                 ->label('wcf.user.email')
                 ->required()
+                ->immutable(WCF::getUser()->userID && WCF::getUser()->email)
                 ->value(WCF::getUser()->email ?: ''),
             $this->getRecipientFormField(),
             ...$this->getOptionFormFields()
@@ -137,7 +141,8 @@ class ContactForm extends AbstractFormBuilderForm
             $data['name'],
             $data['email'],
             $optionValues,
-            $fileIDs
+            $fileIDs,
+            WCF::getUser()->userID ? WCF::getUser() : null
         );
         $command();
 
@@ -198,6 +203,9 @@ class ContactForm extends AbstractFormBuilderForm
         );
         EventHandler::getInstance()->fire($spamCheckEvent);
         if ($spamCheckEvent->defaultPrevented()) {
+            // Resets the solved captcha, otherwise a resubmit would skip it.
+            $this->form->cleanup();
+
             throw new PermissionDeniedException();
         }
     }
@@ -252,8 +260,9 @@ class ContactForm extends AbstractFormBuilderForm
                 'option' . $option->optionID,
                 $option->getConfiguration()
             );
-            $formField->label($option->optionTitle);
-            $formField->description($option->optionDescription);
+            // `label()` and `description()` expect a phrase name and yield HTML, the title and description are plain text.
+            $formField->label(StringUtil::encodeHTML($option->getTitle()));
+            $formField->description(StringUtil::encodeHTML($option->getDescription()));
 
             if (!empty($option->getConfiguration()['required'])) {
                 $formField->required();
@@ -273,6 +282,9 @@ class ContactForm extends AbstractFormBuilderForm
     {
         return FileProcessorFormField::create('attachments')
             ->objectType('com.woltlab.wcf.contact.form')
+            // Pending uploads are counted by their context, which must be unique for each
+            // visitor. Otherwise the uploads of one guest use up the limit of everyone else.
+            ->context(['visitor' => Hex::encode(\random_bytes(16))])
             ->label('wcf.contact.attachments')
             ->description('wcf.upload.multiple.limits', [
                 'maximumCount' => WCF::getSession()->getPermission('user.contactForm.attachment.maxCount'),

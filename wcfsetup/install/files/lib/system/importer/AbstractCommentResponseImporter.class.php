@@ -2,9 +2,10 @@
 
 namespace wcf\system\importer;
 
+use wcf\data\comment\Comment;
+use wcf\data\comment\CommentEditor;
 use wcf\data\comment\response\CommentResponse;
 use wcf\data\comment\response\CommentResponseEditor;
-use wcf\system\WCF;
 
 /**
  * Imports comment responses.
@@ -40,24 +41,12 @@ class AbstractCommentResponseImporter extends AbstractImporter
 
         $response = CommentResponseEditor::create($data);
 
-        $sql = "SELECT      responseID
-                FROM        wcf1_comment_response
-                WHERE       commentID = ?
-                ORDER BY    time ASC, responseID ASC";
-        $statement = WCF::getDB()->prepare($sql, 5);
-        $statement->execute([$response->commentID]);
-        $responseIDs = $statement->fetchAll(\PDO::FETCH_COLUMN);
-
-        // update parent comment
-        $sql = "UPDATE  wcf1_comment
-                SET     responseIDs = ?,
-                        responses = responses + 1
-                WHERE   commentID = ?";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([
-            \serialize($responseIDs),
-            $response->commentID,
-        ]);
+        // Disabled responses must not appear in `responseIDs`, these are visible for everyone.
+        $commentEditor = new CommentEditor(new Comment($response->commentID));
+        $commentEditor->updateResponseIDs();
+        $commentEditor->updateResponses();
+        $commentEditor->updateUnfilteredResponseIDs();
+        $commentEditor->updateUnfilteredResponses();
 
         return $response->responseID;
     }

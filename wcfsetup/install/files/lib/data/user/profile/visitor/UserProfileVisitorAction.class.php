@@ -48,6 +48,12 @@ class UserProfileVisitorAction extends AbstractDatabaseObjectAction implements I
         if ($this->userProfile->isProtected()) {
             throw new PermissionDeniedException();
         }
+        if (
+            $this->userProfile->userID != WCF::getUser()->userID
+            && !WCF::getSession()->getPermission('user.profile.canViewUserProfile')
+        ) {
+            throw new PermissionDeniedException();
+        }
 
         if ($this->parameters['pageNo'] < 1) {
             throw new UserInputException('pageNo');

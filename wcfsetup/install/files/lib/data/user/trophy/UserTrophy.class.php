@@ -9,6 +9,7 @@ use wcf\data\user\User;
 use wcf\data\user\UserProfile;
 use wcf\system\cache\runtime\UserProfileRuntimeCache;
 use wcf\system\event\EventHandler;
+use wcf\system\html\HtmlDescriptionFilter;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
 
@@ -82,7 +83,9 @@ class UserTrophy extends DatabaseObject
             );
         }
 
-        return \strtr(WCF::getLanguage()->get($this->description), $this->getReplacements());
+        return HtmlDescriptionFilter::filter(
+            \strtr(WCF::getLanguage()->get($this->description), $this->getReplacements())
+        );
     }
 
     /**

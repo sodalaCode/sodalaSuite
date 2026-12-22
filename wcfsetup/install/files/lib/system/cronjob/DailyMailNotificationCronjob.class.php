@@ -18,6 +18,8 @@ use wcf\system\email\mime\MimePartFacade;
 use wcf\system\email\mime\RecipientAwareTextMimePart;
 use wcf\system\email\UserMailbox;
 use wcf\system\request\LinkHandler;
+use wcf\system\session\SessionHandler;
+use wcf\system\user\notification\event\IRecipientAwareUserNotificationEvent;
 use wcf\system\user\notification\event\IUserNotificationEvent;
 use wcf\system\user\notification\UserNotificationHandler;
 use wcf\system\WCF;
@@ -167,7 +169,7 @@ class DailyMailNotificationCronjob extends AbstractCronjob
                 continue;
             }
 
-            $notifications = \array_map(static function ($notificationID) use (
+            $getNotification = static function ($notificationID) use (
                 $notificationObjects,
                 $eventObjects,
                 $user,
@@ -177,6 +179,11 @@ class DailyMailNotificationCronjob extends AbstractCronjob
                 $unknownAuthor
             ) {
                 $notification = $notificationObjects[$notificationID];
+                $object = $objectTypes[$notification->objectType]['objects'][$notification->objectID];
+                /** @phpstan-ignore property.notFound */
+                if ($object->__unknownNotificationObject) {
+                    return null;
+                }
 
                 $className = $eventObjects[$notification->eventID]->className;
 
@@ -184,11 +191,21 @@ class DailyMailNotificationCronjob extends AbstractCronjob
                 $class = new $className($eventObjects[$notification->eventID]);
                 $class->setObject(
                     $notification,
-                    $objectTypes[$notification->objectType]['objects'][$notification->objectID],
+                    $object,
                     ($authors[$notification->authorID] ?? $unknownAuthor),
                     $notification->additionalData
                 );
                 $class->setLanguage($user->getLanguage());
+
+                if ($class instanceof IRecipientAwareUserNotificationEvent) {
+                    $class->setRecipient($user);
+                }
+
+                // The object may have been removed since the notification has been created
+                // or the recipient may have lost the access to it.
+                if (!$class->checkAccess()) {
+                    return null;
+                }
 
                 if (isset($authorToNotification[$notification->notificationID])) {
                     $eventAuthors = [];
@@ -223,7 +240,21 @@ class DailyMailNotificationCronjob extends AbstractCronjob
                         'notificationType' => 'daily',
                     ];
                 }
-            }, $notificationIDs);
+            };
+
+            $actualUser = WCF::getUser();
+            try {
+                // `checkAccess()` checks the permissions of the current user.
+                SessionHandler::getInstance()->changeUser($user, true);
+
+                $notifications = \array_filter(\array_map($getNotification, $notificationIDs));
+            } finally {
+                SessionHandler::getInstance()->changeUser($actualUser, true);
+            }
+
+            if ($notifications === []) {
+                continue;
+            }
 
             // generate token if not present
             if (!$user->notificationMailToken) {

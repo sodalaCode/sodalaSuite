@@ -99,6 +99,11 @@ final class SessionHandler extends SingletonFactory
 
     private string $xsrfToken;
 
+    /**
+     * true once the token of the request has been discarded
+     */
+    private bool $xsrfTokenDiscarded = false;
+
     private const GUEST_SESSION_LIFETIME = 2 * 3600;
 
     private const USER_SESSION_LIFETIME = 60 * 86400;
@@ -307,7 +312,7 @@ final class SessionHandler extends SingletonFactory
     /**
      * @deprecated 5.4 - Sessions are managed automatically. Use loadFromCookie().
      */
-    public function load(string $sessionEditorClassName, string $sessionID): void
+    public function load(string $sessionEditorClassName, #[\SensitiveParameter] string $sessionID): void
     {
         $hasSession = false;
         if (!empty($sessionID)) {
@@ -406,7 +411,7 @@ final class SessionHandler extends SingletonFactory
     private function initSecurityToken(): void
     {
         $xsrfToken = '';
-        if (!empty($_COOKIE['XSRF-TOKEN'])) {
+        if (!$this->xsrfTokenDiscarded && !empty($_COOKIE['XSRF-TOKEN'])) {
             // We intentionally do not extract the signed value and instead just verify the correctness.
             //
             // The reason is that common JavaScript frameworks can use the contents of the `XSRF-TOKEN` cookie as-is,
@@ -451,6 +456,17 @@ final class SessionHandler extends SingletonFactory
         }
 
         $this->xsrfToken = $xsrfToken;
+    }
+
+    /**
+     * Discards the current token and sends a new one to the client.
+     */
+    private function renewSecurityToken(): void
+    {
+        unset($this->xsrfToken);
+        $this->xsrfTokenDiscarded = true;
+
+        $this->initSecurityToken();
     }
 
     /**
@@ -502,6 +518,66 @@ final class SessionHandler extends SingletonFactory
     }
 
     /**
+     * Stores a single session variable at once, `null` removes the variable.
+     *
+     * `register()` and `unregister()` replace all stored variables at the end
+     * of the request, which discards the changes made by any other request that
+     * is processed at the same time, for example a parallel upload.
+     *
+     * @since 6.2
+     */
+    public function persistVariable(string $key, mixed $value): void
+    {
+        $scope = $this->isACP ? 'acp' : 'frontend';
+        $applyChange = static function (array $variables) use ($scope, $key, $value): array {
+            if ($value === null) {
+                unset($variables[$scope][$key]);
+            } else {
+                $variables[$scope][$key] = $value;
+            }
+
+            return $variables;
+        };
+
+        $this->variables = $applyChange($this->variables);
+
+        if ($this->doNotUpdate) {
+            return;
+        }
+
+        $committed = false;
+        WCF::getDB()->beginTransaction();
+        try {
+            $sql = "SELECT  sessionVariables
+                    FROM    wcf1_user_session
+                    WHERE   sessionID = ?
+                    FOR UPDATE";
+            $statement = WCF::getDB()->prepare($sql);
+            $statement->execute([$this->sessionID]);
+            $sessionVariables = $statement->fetchSingleColumn();
+
+            // The session could have been deleted by a different request.
+            if ($sessionVariables !== false) {
+                $sql = "UPDATE  wcf1_user_session
+                        SET     sessionVariables = ?
+                        WHERE   sessionID = ?";
+                $statement = WCF::getDB()->prepare($sql);
+                $statement->execute([
+                    \serialize($applyChange(\unserialize($sessionVariables))),
+                    $this->sessionID,
+                ]);
+            }
+
+            WCF::getDB()->commitTransaction();
+            $committed = true;
+        } finally {
+            if (!$committed) {
+                WCF::getDB()->rollBackTransaction();
+            }
+        }
+    }
+
+    /**
      * Returns the value of a session variable or `null` if the session
      * variable does not exist.
      */
@@ -524,7 +600,7 @@ final class SessionHandler extends SingletonFactory
      * Tries to read existing session identified by the given session id. Returns whether
      * a session could be found.
      */
-    private function getExistingSession(string $sessionID): bool
+    private function getExistingSession(#[\SensitiveParameter] string $sessionID): bool
     {
         $sql = "SELECT  *
                 FROM    wcf1_user_session
@@ -965,6 +1041,9 @@ final class SessionHandler extends SingletonFactory
 
         // If the target user is a registered user ...
         if ($user->userID) {
+            // ... we renew the XSRF token, a token known before the login must not remain valid ...
+            $this->renewSecurityToken();
+
             // ... we create a new session with a new session ID ...
             $this->create();
 

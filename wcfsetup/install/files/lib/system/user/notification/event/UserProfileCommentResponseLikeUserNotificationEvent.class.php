@@ -142,6 +142,16 @@ class UserProfileCommentResponseLikeUserNotificationEvent extends AbstractShared
     /**
      * @inheritDoc
      */
+    public function checkAccess()
+    {
+        return CommentHandler::getInstance()
+            ->getCommentManager('com.woltlab.wcf.user.profileComment')
+            ->isAccessible($this->additionalData['objectID']);
+    }
+
+    /**
+     * @inheritDoc
+     */
     public function supportsEmailNotification()
     {
         return false;

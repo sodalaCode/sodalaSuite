@@ -19,6 +19,7 @@ use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
 use wcf\util\HeaderUtil;
+use wcf\util\UserRegistrationUtil;
 
 /**
  * Shows the new activation code form.
@@ -31,7 +32,20 @@ use wcf\util\HeaderUtil;
  */
 final class RegisterNewActivationCodeForm extends AbstractFormBuilderForm
 {
+    use TActivationMailFloodControl;
+    use TUserAuthenticationFailureForm;
+
     public User $user;
+
+    /**
+     * @inheritDoc
+     */
+    public function readParameters()
+    {
+        parent::readParameters();
+
+        $this->assertClientIsNotBlocked();
+    }
 
     /**
      * @inheritDoc
@@ -110,11 +124,16 @@ final class RegisterNewActivationCodeForm extends AbstractFormBuilderForm
 
     private function validatePassword(PasswordFormField $formField): void
     {
-        if (!$this->user->userID) {
+        // Validators of sibling form fields run independently of each other. The password must
+        // not be verified for accounts that are unable to use this form, otherwise the result
+        // discloses the password of any account.
+        if (!isset($this->user) || !$this->user->userID || $this->user->isEmailConfirmed()) {
             return;
         }
 
         if (!$this->user->checkPassword($formField->getValue())) {
+            $this->saveAuthenticationFailure($this->user);
+
             $formField->addValidationError(
                 new FormFieldValidationError(
                     'false',
@@ -126,7 +145,7 @@ final class RegisterNewActivationCodeForm extends AbstractFormBuilderForm
 
     private function validateEmail(EmailFormField $formField): void
     {
-        if (!$this->user->userID) {
+        if (!isset($this->user) || !$this->user->userID) {
             return;
         }
 
@@ -136,7 +155,14 @@ final class RegisterNewActivationCodeForm extends AbstractFormBuilderForm
         }
 
         if (\mb_strtolower($value) != \mb_strtolower($this->user->email)) {
-            if (User::getUserByEmail($value)->userID) {
+            if (!UserRegistrationUtil::isValidEmail($value)) {
+                $formField->addValidationError(
+                    new FormFieldValidationError(
+                        'invalid',
+                        'wcf.user.email.error.invalid'
+                    )
+                );
+            } elseif (User::getUserByEmail($value)->userID) {
                 $formField->addValidationError(
                     new FormFieldValidationError(
                         'notUnique',
@@ -154,8 +180,10 @@ final class RegisterNewActivationCodeForm extends AbstractFormBuilderForm
     {
         AbstractForm::save();
 
+        $this->assertCanSendActivationMail($this->user);
         $this->updateUser();
         $this->sendActivationMail();
+        $this->registerActivationMail($this->user);
         $this->saved();
         $this->forwardToIndexPage();
     }

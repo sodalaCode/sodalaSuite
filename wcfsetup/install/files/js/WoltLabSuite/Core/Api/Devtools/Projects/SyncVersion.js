@@ -14,7 +14,9 @@ define(["require", "exports", "WoltLabSuite/Core/Ajax/Backend", "../../Result"],
     exports.syncVersion = syncVersion;
     async function syncVersion(projectId) {
         return (0, Result_1.fromInfallibleApiRequest)(() => {
-            return (0, Backend_1.prepareRequest)(`${window.WSC_RPC_API_URL}core/devtools/projects/${projectId}/sync-version`).post().fetchAsJson();
+            return (0, Backend_1.prepareRequest)(`${window.WSC_RPC_API_URL}core/devtools/projects/${projectId}/sync-version`)
+                .post()
+                .fetchAsJson();
         });
     }
 });

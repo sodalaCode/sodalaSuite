@@ -69,6 +69,11 @@ class ArticleCommentManager extends AbstractCommentManager implements IViewableL
             return false;
         }
 
+        // Existing comments are hidden, too, once the comments are disabled for the article.
+        if (!$articleContent->getArticle()->enableComments) {
+            return false;
+        }
+
         return true;
     }
 
@@ -76,7 +81,7 @@ class ArticleCommentManager extends AbstractCommentManager implements IViewableL
     public function canModerateObject(int $objectTypeID, int $objectID, UserProfile $user): bool
     {
         $articleContent = ViewableArticleContentRuntimeCache::getInstance()->getObject($objectID);
-        if (!$articleContent->articleContentID) {
+        if ($articleContent === null) {
             return false;
         }
         if (!$articleContent->getArticle()->canRead($user)) {

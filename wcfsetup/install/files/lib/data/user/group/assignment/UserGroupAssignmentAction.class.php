@@ -6,6 +6,7 @@ use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\IToggleAction;
 use wcf\data\TDatabaseObjectToggle;
 use wcf\system\condition\ConditionHandler;
+use wcf\system\exception\PermissionDeniedException;
 
 /**
  * Executes user group assignment-related actions.
@@ -34,6 +35,38 @@ class UserGroupAssignmentAction extends AbstractDatabaseObjectAction implements 
      * @inheritDoc
      */
     protected $requireACP = ['create', 'delete', 'toggle', 'update'];
+
+    /**
+     * @inheritDoc
+     */
+    public function validateDelete()
+    {
+        parent::validateDelete();
+
+        $this->validateUserGroups();
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function validateToggle()
+    {
+        parent::validateUpdate();
+
+        $this->validateUserGroups();
+    }
+
+    /**
+     * Rejects assignments to user groups that must not be managed by the active user.
+     */
+    private function validateUserGroups(): void
+    {
+        foreach ($this->getObjects() as $assignment) {
+            if (!$assignment->getUserGroup()->isAccessible()) {
+                throw new PermissionDeniedException();
+            }
+        }
+    }
 
     /**
      * @inheritDoc

@@ -1383,7 +1383,7 @@ You can access the error log at: {link controller='ExceptionLogView' isEmail=tru
 		<item name="wcf.acp.option.offline_message.description"><![CDATA[The notice that is displayed to visitors while maintenance mode is enabled.]]></item>
 		<item name="wcf.acp.option.offline_message_allow_html"><![CDATA[Enable HTML code in maintenance mode notice]]></item>
 		<item name="wcf.acp.option.offline_message_allow_html.description"/>
-		<item name="wcf.acp.option.show_version_number"><![CDATA[Display version number in copyright notice]]></item>
+		<item name="wcf.acp.option.show_version_number"><![CDATA[Include software version number in RSS feeds]]></item>
 		<item name="wcf.acp.option.enable_debug_mode"><![CDATA[Enable debug mode]]></item>
 		<item name="wcf.acp.option.enable_debug_mode.description"><![CDATA[Enables extensive error messages, it should always be disabled in production environments!]]></item>
 		<item name="wcf.acp.option.enable_production_debug_mode"><![CDATA[Problem analysis in production environments]]></item>
@@ -1873,9 +1873,11 @@ The database is carefully maintained, but there will be always be a margin of er
 		<item name="wcf.acp.package.update.credentials.description"><![CDATA[You can find your license and serial number in the <a class="externalURL" href="https://www.woltlab.com/license-list/"{if EXTERNAL_LINK_TARGET_BLANK} target="_blank"{/if}>customer area on woltlab.com</a>.]]></item>
 		<item name="wcf.acp.package.update.error.listNotFound"><![CDATA[The package list could not be retrieved.]]></item>
 		<item name="wcf.acp.package.update.error.outstandingUpdates"><![CDATA[Please install all outstanding updates before attempting to migrate to a newer version.]]></item>
+		<item name="wcf.acp.package.update.errorCode"><![CDATA[The package server rejected the request (HTTP status code {$responseStatusCode}).]]></item>
 		<item name="wcf.acp.package.update.errorCode.401"><![CDATA[Your credentials are invalid, please verify {if $updateServer->requiresLicense()}license and serial number{else}username and password{/if}.]]></item>
 		<item name="wcf.acp.package.update.errorCode.402"><![CDATA[{if $updateServer->requiresLicense()}License and serial number{else}Username and password{/if} have been accepted by the server, but they do not grant you the permission to download this commercial product.]]></item>
 		<item name="wcf.acp.package.update.errorCode.403"><![CDATA[You are not allowed to access this package.]]></item>
+		<item name="wcf.acp.package.update.errorCode.404"><![CDATA[The requested package could not be found on the package server.]]></item>
 		<item name="wcf.acp.package.update.authInsufficient"><![CDATA[The credentials are valid, but do not allow the download of {if $packageName}the package “<strong>{$packageName}</strong>”{else}this package{/if}.]]></item>
 		<item name="wcf.acp.package.update.licenseNo"><![CDATA[License Number]]></item>
 		<item name="wcf.acp.package.update.password"><![CDATA[Password]]></item>
@@ -2914,6 +2916,7 @@ If you have <strong>already bought the licenses for the listed apps</strong>, th
 		<item name="wcf.acp.style.import.source.upload.description"><![CDATA[Upload a style from your local machine.]]></item>
 		<item name="wcf.acp.style.import.source.error.importFailed"><![CDATA[Unable to import the selected style, the uploaded file is not a valid style.]]></item>
 		<item name="wcf.acp.style.import.source.error.isPackageNoPermission"><![CDATA[Unable to import the selected style, the uploaded file is a package and you may not install new packages.]]></item>
+		<item name="wcf.acp.style.import.source.error.templatesNoPermission"><![CDATA[Unable to import the selected style, it contains templates and you may not manage templates.]]></item>
 		<item name="wcf.acp.style.license"><![CDATA[License]]></item>
 		<item name="wcf.acp.style.list"><![CDATA[Styles]]></item>
 		<item name="wcf.acp.style.packageName"><![CDATA[Package Identifier]]></item>
@@ -3454,6 +3457,7 @@ Allowed extensions: {', '|implode:$attachmentHandler->getFormattedAllowedExtensi
 
 “{unsafe:$name}” sent you a message on {unsafe:PAGE_TITLE|phrase} [URL:{link isEmail=true}{/link}] via the contact form:
 
+{if $user}Registered user: {unsafe:$user->username} [URL:{link controller='User' object=$user isEmail=true}{/link}]{else}Sent by a guest, the name and email address are unverified.{/if} {* this line ends with a space *}
 Email: {unsafe:$emailAddress} {* this line ends with a space *}
 {foreach from=$options item=option}
 {unsafe:$option['title']}: {unsafe:$option['value']} {* this line ends with a space *}
@@ -3470,9 +3474,10 @@ Attachments:
 
 <p>“{$name}” sent you a message on <a href="{link isHtmlEmail=true}{/link}">{PAGE_TITLE|phrase}</a> via the contact form:</p>
 <p><br></p>
+<p>{if $user}Registered user: <a href="{link controller='User' object=$user isHtmlEmail=true}{/link}">{$user->username}</a>{else}Sent by a guest, the name and email address are unverified.{/if}</p>
 <p>Email: <a href="mailto:{$emailAddress}">{$emailAddress}</a></p>
 {foreach from=$options item=option}
-<p><strong>{unsafe:$option['title']}:</strong> {unsafe:$option['htmlValue']}</p>
+<p><strong>{$option['title']}:</strong> {unsafe:$option['htmlValue']}</p>
 {/foreach}
 {if !$attachments|empty}
 <p><br></p>
@@ -4413,7 +4418,6 @@ Allowed extensions: gif, jpg, jpeg, png, webp]]></item>
 		<item name="wcf.page.pagePosition"><![CDATA[Page {#$pageNo} of {#$pages}]]></item>
 		<item name="wcf.page.javascriptDisabled"><![CDATA[Your browser has JavaScript disabled. If you would like to use all features of this site, it is mandatory to enable JavaScript.]]></item>
 		<item name="wcf.page.requestedPage"><![CDATA[Requested Page]]></item>
-		<item name="wcf.page.copyright"><![CDATA[<a href="https://www.woltlab.com" rel="nofollow"{if EXTERNAL_LINK_TARGET_BLANK} target="_blank"{/if}>Powered by <strong>WoltLab Suite&trade;{if SHOW_VERSION_NUMBER} {@WCF_VERSION}{/if}</strong></a>]]></item>
 		<item name="wcf.page.onlineLocation.com.woltlab.wcf.Article"><![CDATA[Article <a href="{$article->getLink()}">{$article->getTitle()}</a>]]></item>
 		<item name="wcf.page.onlineLocation.com.woltlab.wcf.CategoryArticleList"><![CDATA[Article category <a href="{$category->getLink()}">{$category->getTitle()}</a>]]></item>
 		<item name="wcf.page.onlineLocation.com.woltlab.wcf.User"><![CDATA[User profile of <a href="{link controller='User' object=$user}{/link}" class="userLink" data-object-id="{$user->userID}">{$user->username}</a>]]></item>
@@ -4545,7 +4549,7 @@ Allowed extensions: gif, jpg, jpeg, png, webp]]></item>
 		<item name="wcf.poll.endTime"><![CDATA[Poll Ends (optional)]]></item>
 		<item name="wcf.poll.endTime.error.invalid"><![CDATA[The entered date is invalid.]]></item>
 		<item name="wcf.poll.isChangeable"><![CDATA[Votes can be changed]]></item>
-		<item name="wcf.poll.isPublic"><![CDATA[Publicize participants]]></item>
+		<item name="wcf.poll.isPublic"><![CDATA[Participants are visible]]></item>
 		<item name="wcf.poll.management"><![CDATA[Poll]]></item>
 		<item name="wcf.poll.maxVotes"><![CDATA[Maximum Poll Votes]]></item>
 		<item name="wcf.poll.maxVotes.error.invalid"><![CDATA[The maximum number of votes allowed exceeds the number of available options.]]></item>
@@ -5507,7 +5511,7 @@ your notifications on <a href="{link isHtmlEmail=true}{/link}">{PAGE_TITLE|phras
 		<item name="wcf.user.profile.recentActivity.follow"><![CDATA[<strong>{$author}</strong> now follows <strong>{$user}</strong>.]]></item>
 		<item name="wcf.user.profile.visitors"><![CDATA[Profile Visitors]]></item>
 		<item name="wcf.user.profile.content.wall.comment"><![CDATA[Wall Comment]]></item>
-		<item name="wcf.user.profile.content.wall.commentResponse"><![CDATA[Reply to wall comment]]></item>
+		<item name="wcf.user.profile.content.wall.commentResponse"><![CDATA[Reply to Wall Comment]]></item>
 		<item name="wcf.user.profile.content.wall.noEntries"><![CDATA[There are no comments at the moment.]]></item>
 		<item name="wcf.user.profile.menu.wall"><![CDATA[Wall]]></item>
 		<item name="wcf.user.profile.menu.likes"><![CDATA[Reactions]]></item>
@@ -5599,7 +5603,6 @@ your notifications on <a href="{link isHtmlEmail=true}{/link}">{PAGE_TITLE|phras
 		<item name="wcf.upload.error.fileExtensionNotPermitted"><![CDATA[The file type of “{$filename}” is not permitted.]]></item>
 		<item name="wcf.upload.error.fileSizeTooLarge"><![CDATA[The file is too large.]]></item>
 		<item name="wcf.upload.error.maximumCountReached"><![CDATA[{plural value=$maximumCount 1='Only one file' other='Only up to # files'} may be uploaded.]]></item>
-		<item name="wcf.upload.error.adopt"><![CDATA[The file “{$filename}” cannot be assigned.]]></item>
 		<item name="wcf.upload.error.image.tooSmall"><![CDATA[The image is too small. It must be at least {$width} x {$height} pixels in size.]]></item>
 		<item name="wcf.upload.error.delete.unknownError"><![CDATA[An unknown error occurred while deleting the file.]]></item>
 		<item name="wcf.upload.error.delete.permissionDenied"><![CDATA[The file cannot be deleted, use <strong>Replace</strong> instead to swap out the file.]]></item>
@@ -5738,5 +5741,7 @@ Allowed extensions: {', '|implode:$allowedFileExtensions}]]></item>
 	<item name="wcf.moderation.report.notification.commentResponse.title"/>
 	<item name="wcf.moderation.report.notification.commentResponse.title.stacked"/>
 	<item name="wcf.user.notification.pageComment.responseOwner.title"/>
+	<item name="wcf.upload.error.adopt"/>
+	<item name="wcf.page.copyright"/>
 </delete>
 </language>

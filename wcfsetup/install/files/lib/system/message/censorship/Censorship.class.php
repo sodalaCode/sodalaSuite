@@ -73,14 +73,41 @@ class Censorship extends SingletonFactory
             return false;
         }
 
-        // reset values
-        $matches = $this->words = [];
-
         // string to lower case
         $text = \mb_strtolower($text);
 
-        // ignore bbcode tags
-        $text = \preg_replace('~\[/?[a-z]+[^\]]*\]~i', '', $text);
+        // Invisible characters could be used to split up a word.
+        $text = \preg_replace('~[\p{Cf}\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{3164}\x{FFA0}]~u', '', $text) ?? $text;
+
+        $matches = $this->findWords($text);
+
+        // Check the text once more without bbcode tags to discover words that are split
+        // up by them. The original text needs to be checked too, because anything that
+        // is not an actual bbcode is a regular part of the text, e.g. `[x badword]`.
+        $textWithoutTags = \preg_replace('~\[/?[a-z]+[^\]]*\]~i', '', $text) ?? $text;
+        if ($textWithoutTags !== $text) {
+            foreach ($this->findWords($textWithoutTags) as $word => $count) {
+                $matches[$word] = \max($matches[$word] ?? 0, $count);
+            }
+        }
+
+        // at least one censored word was found
+        if (\count($matches) > 0) {
+            return $matches;
+        } // text is clean
+        else {
+            return false;
+        }
+    }
+
+    /**
+     * Returns the censored words and the number of their occurrences.
+     *
+     * @return array<string, int>
+     */
+    private function findWords(string $text): array
+    {
+        $matches = [];
 
         // split the text in single words
         $this->words = \preg_split("!" . $this->delimiters . "+!", $text, -1, \PREG_SPLIT_NO_EMPTY);
@@ -150,13 +177,7 @@ class Censorship extends SingletonFactory
             }
         }
 
-        // at least one censored word was found
-        if (\count($matches) > 0) {
-            return $matches;
-        } // text is clean
-        else {
-            return false;
-        }
+        return $matches;
     }
 
     /**

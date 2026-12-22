@@ -85,6 +85,23 @@
 				{/if}
 			</dd>
 		</dl>
+		
+		{if $errorField == 'multifactorCode'}
+			<dl class="formError">
+				<dt><label for="multifactorCode">{lang}wcf.user.security.multifactor.backup.code{/lang}</label></dt>
+				<dd>
+					<input type="text" id="multifactorCode" name="multifactorCode" value="" class="long" autocomplete="off" inputmode="numeric" required>
+					<small class="innerError">
+						{if $errorType == 'empty'}
+							{lang}wcf.global.form.error.empty{/lang}
+						{else}
+							{lang}wcf.user.security.multifactor.error.{$errorType}{/lang}
+						{/if}
+					</small>
+					<small>{lang}wcf.user.security.multifactor.backup.code.description{/lang}</small>
+				</dd>
+			</dl>
+		{/if}
 	</section>
 	
 	<section class="section">

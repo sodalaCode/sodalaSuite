@@ -358,8 +358,11 @@ abstract class AbstractListView
      */
     public function countItems(): int
     {
+        // Initializing the object list already counts the items if the page number must be validated.
+        $objectList = $this->getObjectList();
+
         if (!isset($this->objectCount)) {
-            $this->objectCount = $this->getObjectList()->countObjects();
+            $this->objectCount = $objectList->countObjects();
             if ($this->getFixedNumberOfItems() && $this->getFixedNumberOfItems() < $this->objectCount) {
                 $this->objectCount = $this->getFixedNumberOfItems();
             }
@@ -398,10 +401,13 @@ abstract class AbstractListView
 
     /**
      * Returns true, if this list view is accessible for the active user.
+     *
+     * Every list view can be requested through the API, regardless of the page that uses it.
+     * Therefore, a list view is not accessible unless it implements its own check.
      */
     public function isAccessible(): bool
     {
-        return true;
+        return false;
     }
 
     /**

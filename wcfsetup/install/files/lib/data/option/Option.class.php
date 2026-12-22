@@ -63,7 +63,7 @@ class Option extends DatabaseObject
         parent::handleData($data);
 
         // unserialize additional data
-        $this->data['additionalData'] = (empty($data['additionalData']) ? [] : @\unserialize($data['additionalData']));
+        $this->data['additionalData'] = (empty($data['additionalData']) ? [] : @\unserialize($data['additionalData'], ['allowed_classes' => false]));
     }
 
     /**

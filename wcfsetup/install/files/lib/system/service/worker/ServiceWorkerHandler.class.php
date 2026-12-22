@@ -8,7 +8,6 @@ use Minishlink\WebPush\VAPID;
 use Minishlink\WebPush\WebPush;
 use wcf\data\option\OptionEditor;
 use wcf\data\service\worker\ServiceWorker;
-use wcf\system\io\http\RedirectGuard;
 use wcf\system\io\HttpFactory;
 use wcf\system\registry\RegistryHandler;
 use wcf\system\SingletonFactory;
@@ -99,13 +98,10 @@ final class ServiceWorkerHandler extends SingletonFactory
                 null,
                 [
                     /** @see HttpFactory::makeClient() */
+                    ...HttpFactory::getOptionsForUntrustedUrls(10, 1 << 20),
                     RequestOptions::PROXY => PROXY_SERVER_HTTP,
                     RequestOptions::HEADERS => [
                         'user-agent' => HttpFactory::getDefaultUserAgent(),
-                    ],
-                    RequestOptions::TIMEOUT => 60,
-                    RequestOptions::ALLOW_REDIRECTS => [
-                        'on_redirect' => new RedirectGuard(),
                     ],
                 ]
             );

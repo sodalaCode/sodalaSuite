@@ -140,7 +140,7 @@ function imageToFigure(img: HTMLImageElement, alignmentClass: string): void {
     return;
   }
 
-  const figure = document.createElement("figure");
+  const figure = img.ownerDocument.createElement("figure");
   figure.classList.add("image", alignmentClass);
   figure.append(img);
 
@@ -152,7 +152,10 @@ function imageToFigure(img: HTMLImageElement, alignmentClass: string): void {
 }
 
 export function normalizeLegacyHtml(html: string): string {
-  const div = document.createElement("div");
+  // The HTML may contain unfiltered input, for example, when a form is shown
+  // again after the validation has failed. Event handlers are not executed and
+  // resources are not loaded in a document without a browsing context.
+  const div = document.implementation.createHTMLDocument("").createElement("div");
   div.innerHTML = html;
 
   normalizeBr(div);

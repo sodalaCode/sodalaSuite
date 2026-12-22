@@ -64,16 +64,19 @@ final class ImageUtil
             $filename = \basename($location);
         }
 
-        if (@\getimagesize($location) !== false) {
-            $extension = \pathinfo($filename, \PATHINFO_EXTENSION);
+        $extension = \mb_strtolower(\pathinfo($filename, \PATHINFO_EXTENSION));
+        if ($extension === 'svg' && !SvgUtil::isSafeFile($location)) {
+            return false;
+        }
 
-            if (\in_array(\mb_strtolower($extension), ImageUtil::IMAGE_EXTENSIONS)) {
+        if (@\getimagesize($location) !== false) {
+            if (\in_array($extension, ImageUtil::IMAGE_EXTENSIONS)) {
                 return true;
             }
         } elseif ($handleSvgAsValidImage) {
             if (
                 \in_array(FileUtil::getMimeType($location), ['image/svg', 'image/svg+xml'])
-                && \mb_strtolower(\pathinfo($filename, \PATHINFO_EXTENSION)) === 'svg'
+                && $extension === 'svg'
             ) {
                 return true;
             }

@@ -2,11 +2,13 @@
 
 namespace wcf\acp\form;
 
+use wcf\data\user\group\UserGroup;
 use wcf\data\user\User;
 use wcf\form\AbstractForm;
 use wcf\system\clipboard\ClipboardHandler;
 use wcf\system\edit\EditHistoryManager;
 use wcf\system\exception\IllegalLinkException;
+use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
 use wcf\system\WCF;
 
@@ -72,6 +74,12 @@ class UserContentRevertChangesForm extends AbstractForm
         $this->users = ClipboardHandler::getInstance()->getMarkedItems($this->objectTypeID);
         if (empty($this->users)) {
             throw new IllegalLinkException();
+        }
+        /** @var User $user */
+        foreach ($this->users as $user) {
+            if (!UserGroup::isAccessibleGroup($user->getGroupIDs())) {
+                throw new PermissionDeniedException();
+            }
         }
         $this->userIDs = \array_keys($this->users);
     }

@@ -247,7 +247,7 @@ class TabMenuSimple {
       }
     }
 
-    name = (name || tab.dataset.name || "");
+    name = name || tab.dataset.name || "";
 
     // unmark active tab
     const oldTab = this.getActiveTab();

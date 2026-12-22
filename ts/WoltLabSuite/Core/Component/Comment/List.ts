@@ -254,7 +254,9 @@ class CommentList {
           void this.#loadNextResponses(comment);
         });
       } else {
-        comment.querySelector(".commentLoadNextResponses__button")!.textContent = phrase;
+        const button = comment.querySelector<HTMLButtonElement>(".commentLoadNextResponses__button")!;
+        button.textContent = phrase;
+        button.disabled = false;
       }
     } else {
       comment.querySelector(".commentLoadNextResponses")?.remove();
@@ -275,6 +277,13 @@ class CommentList {
     ).unwrap();
 
     const fragment = DomUtil.createFragmentFromHtml(response.template);
+
+    // The response counter can be out of sync with the actual responses, stop
+    // offering to load more responses if the server has none left.
+    if (fragment.querySelector(".commentResponseList__item") === null) {
+      comment.querySelector(".commentLoadNextResponses")?.remove();
+      return;
+    }
 
     fragment.querySelectorAll<HTMLElement>(".commentResponseList__item").forEach((element) => {
       comment.querySelector(`.commentResponseList__item[data-response-id="${element.dataset.responseId!}"]`)?.remove();

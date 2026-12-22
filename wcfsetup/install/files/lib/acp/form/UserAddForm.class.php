@@ -278,13 +278,14 @@ class UserAddForm extends UserOptionListForm
         }
 
         // validate signature
-        $this->htmlInputProcessor = new HtmlInputProcessor();
-        $this->htmlInputProcessor->process($this->signature, 'com.woltlab.wcf.user.signature', 0);
-
         BBCodeHandler::getInstance()->setDisallowedBBCodes(\explode(
             ',',
             WCF::getSession()->getPermission('user.signature.disallowedBBCodes')
         ));
+
+        $this->htmlInputProcessor = new HtmlInputProcessor();
+        $this->htmlInputProcessor->process($this->signature, 'com.woltlab.wcf.user.signature', 0);
+
         $disallowedBBCodes = $this->htmlInputProcessor->validate();
         if (!empty($disallowedBBCodes)) {
             WCF::getTPL()->assign('disallowedBBCodes', $disallowedBBCodes);

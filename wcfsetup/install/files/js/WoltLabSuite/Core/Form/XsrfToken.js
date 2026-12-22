@@ -14,13 +14,20 @@ define(["require", "exports", "../Core", "../Helper/Selector"], function (requir
         return node.nodeName === "INPUT";
     }
     function setup() {
-        const token = (0, Core_1.getXsrfToken)();
         (0, Selector_1.wheneverFirstSeen)(".xsrfTokenInput", (node) => {
             if (!isInput(node)) {
                 return;
             }
-            node.value = token;
+            node.value = (0, Core_1.getXsrfToken)();
             node.classList.add("xsrfTokenInputHandled");
         });
+        // The token is renewed by a login that could have taken place in another tab after
+        // this page was loaded.
+        document.addEventListener("submit", (event) => {
+            const token = (0, Core_1.getXsrfToken)();
+            event.target.querySelectorAll("input.xsrfTokenInput").forEach((input) => {
+                input.value = token;
+            });
+        }, { capture: true });
     }
 });

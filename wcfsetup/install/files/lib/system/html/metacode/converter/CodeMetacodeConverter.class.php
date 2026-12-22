@@ -101,9 +101,7 @@ class CodeMetacodeConverter extends AbstractMetacodeConverter
             if ($node->nodeType === \XML_ELEMENT_NODE && $node->nodeName === 'p') {
                 DOMUtil::insertAfter($node->ownerDocument->createTextNode("\n"), $node);
 
-                $brs = $node->getElementsByTagName('br');
-                while ($brs->length) {
-                    $br = $brs->item(0);
+                foreach (DOMUtil::getElements($node, 'br') as $br) {
                     DOMUtil::insertBefore($br->ownerDocument->createTextNode("\n"), $br);
                     DOMUtil::removeNode($br);
                 }
@@ -113,10 +111,7 @@ class CodeMetacodeConverter extends AbstractMetacodeConverter
         }
 
         // clear any other elements contained within
-        $elements = $element->getElementsByTagName('*');
-        while ($elements->length) {
-            /** @var \DOMElement $child */
-            $child = $elements->item(0);
+        foreach (DOMUtil::getElements($element, '*') as $child) {
             if ($child->nodeName === 'a') {
                 DOMUtil::insertBefore($child->ownerDocument->createTextNode($child->getAttribute('href')), $child);
                 DOMUtil::removeNode($child);

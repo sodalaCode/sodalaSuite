@@ -11,7 +11,6 @@ use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
 use wcf\system\exception\PermissionDeniedException;
-use wcf\system\exception\SystemException;
 use wcf\system\exception\UserInputException;
 use wcf\system\file\processor\FileProcessor;
 use wcf\system\file\processor\FileProcessorPreflightResult;
@@ -40,10 +39,17 @@ final class PrepareUpload implements IController
         }
 
         try {
-            $decodedContext = JSON::decode($parameters->context);
-        } catch (SystemException) {
+            $decodedContext = \json_decode($parameters->context, true, flags: \JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
             throw new UserInputException('context', 'invalid');
         }
+
+        if (!\is_array($decodedContext)) {
+            throw new UserInputException('context', 'invalid');
+        }
+
+        // Pending uploads are counted by their context, the notation must therefore be unique.
+        \ksort($decodedContext);
 
         if ($parameters->fileSize > FileProcessor::getInstance()->getMaximumFileSize()) {
             throw new UserInputException('fileSize', 'tooLarge');
@@ -64,7 +70,7 @@ final class PrepareUpload implements IController
         }
 
         $numberOfChunks = FileTemporary::getNumberOfChunks($parameters->fileSize);
-        $fileTemporary = $this->createTemporaryFile($parameters, $numberOfChunks);
+        $fileTemporary = $this->createTemporaryFile($parameters, $decodedContext, $numberOfChunks);
 
         return new JsonResponse([
             'identifier' => $fileTemporary->identifier,
@@ -72,8 +78,14 @@ final class PrepareUpload implements IController
         ]);
     }
 
-    private function createTemporaryFile(PostUploadParameters $parameters, int $numberOfChunks): FileTemporary
-    {
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function createTemporaryFile(
+        PostUploadParameters $parameters,
+        array $context,
+        int $numberOfChunks
+    ): FileTemporary {
         $identifier = \bin2hex(\random_bytes(20));
         $objectType = FileProcessor::getInstance()->getObjectType($parameters->objectType);
 
@@ -98,7 +110,7 @@ final class PrepareUpload implements IController
                 'fileSize' => $parameters->fileSize,
                 'fileHash' => $parameters->fileHash,
                 'objectTypeID' => $objectType?->objectTypeID,
-                'context' => $parameters->context,
+                'context' => JSON::encode($context),
                 'chunks' => \str_repeat('0', $numberOfChunks),
                 'exifData' => $exifData,
             ],

@@ -13,6 +13,7 @@ use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\builder\Psr15DialogForm;
 use wcf\command\moderation\queue\AssignUser;
 use wcf\system\WCF;
+use wcf\util\StringUtil;
 
 /**
  * Assigns a user to a moderation queue entry.
@@ -53,9 +54,9 @@ final class ModerationQueueAssignUserAction extends AbstractModerationAction
                 ->required()
                 ->options([
                     'none' => WCF::getLanguage()->get('wcf.moderation.assignedUser.nobody'),
-                    'me' => WCF::getUser()->username,
+                    'me' => StringUtil::encodeHTML(WCF::getUser()->username),
                     'other' => WCF::getLanguage()->get('wcf.moderation.assignedUser.other'),
-                ])
+                ], labelLanguageItems: false)
                 ->value(
                     match ($moderationQueue?->assignedUserID) {
                         WCF::getUser()->userID => 'me',

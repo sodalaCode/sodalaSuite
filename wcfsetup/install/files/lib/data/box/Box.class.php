@@ -16,6 +16,7 @@ use wcf\system\box\IBoxController;
 use wcf\system\box\IConditionBoxController;
 use wcf\system\condition\ConditionHandler;
 use wcf\system\exception\ImplementationException;
+use wcf\system\html\metacode\converter\UrlMetacodeConverter;
 use wcf\system\page\handler\ILookupPageHandler;
 use wcf\system\page\handler\IMenuPageHandler;
 use wcf\system\WCF;
@@ -173,7 +174,7 @@ class Box extends DatabaseObject
 
         // handle condition data
         if (isset($data['additionalData'])) {
-            $this->data['additionalData'] = @\unserialize($data['additionalData'] ?: '');
+            $this->data['additionalData'] = @\unserialize($data['additionalData'] ?: '', ['allowed_classes' => false]);
 
             if (!\is_array($this->data['additionalData'])) {
                 $this->data['additionalData'] = [];
@@ -433,7 +434,7 @@ class Box extends DatabaseObject
         if ($this->linkPageID) {
             return $this->getLinkPage()->getLink();
         } else {
-            return $this->externalURL;
+            return UrlMetacodeConverter::hasAllowedScheme($this->externalURL) ? $this->externalURL : '#';
         }
     }
 

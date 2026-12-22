@@ -1,0 +1,68 @@
+name: Maintenance
+
+# Reports security fixes that are missing in this fork. A failed run of a scheduled
+# workflow is reported by email.
+on:
+  schedule:
+  - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upstream:
+    name: "Compare with WoltLab Suite Core"
+    if: github.repository != 'WoltLab/WCF'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Search for commits that have not been merged
+      env:
+        BRANCH: ${{ github.ref_name }}
+      run: |
+        git fetch --no-tags https://github.com/WoltLab/WCF.git "refs/heads/$BRANCH:refs/remotes/upstream/$BRANCH"
+
+        list_missing() {
+          git log --no-merges --cherry-pick --right-only --format='- %h %cs %s' "$@" "HEAD...upstream/$BRANCH"
+        }
+
+        missing="$(list_missing)"
+        if [ -z "$missing" ]; then
+          echo "All commits have been merged." |tee -a "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+
+        {
+          printf '### Missing commits\n\n%s\n\n### Conflicts\n\n' "$missing"
+          if conflicts="$(git merge-tree --write-tree --name-only --no-messages HEAD "upstream/$BRANCH")"; then
+            echo "None, run \`git merge\` to update."
+          else
+            echo "$conflicts" |sed -e 1d -e 's/^/- /'
+          fi
+        } |tee -a "$GITHUB_STEP_SUMMARY"
+
+        # Commits are public immediately, including those that fix a vulnerability.
+        overdue="$(list_missing --before='7 days ago' |wc -l)"
+        if [ "$overdue" -gt 0 ]; then
+          echo "::error title=Missing upstream commits::$overdue commits are older than 7 days."
+          exit 1
+        fi
+
+  libraries:
+    name: "Check the bundled PHP libraries"
+    if: github.repository != 'WoltLab/WCF'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+        tools: composer
+    - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
+    - run: composer audit --locked --abandoned=report --working-dir=wcfsetup/install/files/lib/system/api

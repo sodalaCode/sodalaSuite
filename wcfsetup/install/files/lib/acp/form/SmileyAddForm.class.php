@@ -273,6 +273,16 @@ class SmileyAddForm extends AbstractForm
     }
 
     /**
+     * Returns true if the name was generated for a previously uploaded file. The name
+     * is sent back by the client and must not be able to refer to any other file.
+     */
+    private function isUploadedFile(string $filename): bool
+    {
+        return \preg_match('~^[0-9a-f]{40}\.(?:gif|jpe?g|png|webp)\z~', $filename)
+            && \file_exists(WCF_DIR . 'images/smilies/' . $filename);
+    }
+
+    /**
      * @inheritDoc
      */
     public function validate()
@@ -280,7 +290,7 @@ class SmileyAddForm extends AbstractForm
         parent::validate();
 
         if ($this->uploadedFilename) {
-            if (!\file_exists(WCF_DIR . 'images/smilies/' . $this->uploadedFilename)) {
+            if (!$this->isUploadedFile($this->uploadedFilename)) {
                 $this->uploadedFilename = '';
                 throw new UserInputException('fileUpload', 'uploadFailed');
             }
@@ -317,7 +327,7 @@ class SmileyAddForm extends AbstractForm
         }
 
         if ($this->uploadedFilename2x) {
-            if (!\file_exists(WCF_DIR . 'images/smilies/' . $this->uploadedFilename2x)) {
+            if (!$this->isUploadedFile($this->uploadedFilename2x)) {
                 $this->uploadedFilename2x = '';
                 throw new UserInputException('fileUpload2x', 'uploadFailed');
             }

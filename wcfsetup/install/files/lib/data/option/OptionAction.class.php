@@ -5,6 +5,7 @@ namespace wcf\data\option;
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\system\application\ApplicationHandler;
 use wcf\system\email\transport\SmtpEmailTransport;
+use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
 use wcf\system\WCF;
 use wcf\util\FileUtil;
@@ -54,13 +55,24 @@ class OptionAction extends AbstractDatabaseObjectAction
     ];
 
     /**
+     * @inheritDoc
+     */
+    public function validateDelete()
+    {
+        // Options are managed by packages.
+        throw new PermissionDeniedException();
+    }
+
+    /**
      * Validates permissions and parameters.
      *
      * @return void
      */
     public function validateImport()
     {
-        parent::validateCreate();
+        // The restrictions of the individual options are enforced by the forms only,
+        // therefore this action must not be exposed to the client.
+        throw new PermissionDeniedException();
     }
 
     /**
@@ -70,7 +82,9 @@ class OptionAction extends AbstractDatabaseObjectAction
      */
     public function validateUpdateAll()
     {
-        parent::validateCreate();
+        // The restrictions of the individual options are enforced by the forms only,
+        // therefore this action must not be exposed to the client.
+        throw new PermissionDeniedException();
     }
 
     /**

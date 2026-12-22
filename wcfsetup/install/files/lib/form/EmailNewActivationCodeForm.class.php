@@ -32,7 +32,20 @@ use wcf\util\UserRegistrationUtil;
  */
 final class EmailNewActivationCodeForm extends AbstractFormBuilderForm
 {
+    use TActivationMailFloodControl;
+    use TUserAuthenticationFailureForm;
+
     public User $user;
+
+    /**
+     * @inheritDoc
+     */
+    public function readParameters()
+    {
+        parent::readParameters();
+
+        $this->assertClientIsNotBlocked();
+    }
 
     /**
      * @inheritDoc
@@ -100,11 +113,16 @@ final class EmailNewActivationCodeForm extends AbstractFormBuilderForm
 
     private function validatePassword(PasswordFormField $formField): void
     {
-        if (!$this->user->userID) {
+        // Validators of sibling form fields run independently of each other. The password must
+        // not be verified for accounts that are unable to use this form, otherwise the result
+        // discloses the password of any account.
+        if (!isset($this->user) || !$this->user->userID || $this->user->reactivationCode == 0) {
             return;
         }
 
         if (!$this->user->checkPassword($formField->getValue())) {
+            $this->saveAuthenticationFailure($this->user);
+
             $formField->addValidationError(
                 new FormFieldValidationError(
                     'false',
@@ -121,8 +139,10 @@ final class EmailNewActivationCodeForm extends AbstractFormBuilderForm
     {
         AbstractForm::save();
 
+        $this->assertCanSendActivationMail($this->user);
         $this->updateUser();
         $this->sendActivationMail();
+        $this->registerActivationMail($this->user);
         $this->saved();
         $this->forwardToIndexPage();
     }

@@ -377,6 +377,10 @@ class PageAction extends AbstractDatabaseObjectAction implements ISearchAction, 
         $pages = [];
         while ($pageID = $statement->fetchColumn()) {
             $page = PageCache::getInstance()->getPage($pageID);
+            if (($page->isDisabled || !$page->isAccessible()) && !WCF::getSession()->getPermission('admin.content.cms.canManagePage')) {
+                continue;
+            }
+
             $pages[] = [
                 'displayLink' => $page->getDisplayLink(),
                 'name' => $page->name,

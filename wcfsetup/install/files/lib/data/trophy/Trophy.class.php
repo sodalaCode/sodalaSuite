@@ -9,6 +9,7 @@ use wcf\data\trophy\category\TrophyCategory;
 use wcf\data\trophy\category\TrophyCategoryCache;
 use wcf\system\condition\ConditionHandler;
 use wcf\system\event\EventHandler;
+use wcf\system\html\HtmlDescriptionFilter;
 use wcf\system\request\IRouteController;
 use wcf\system\request\LinkHandler;
 use wcf\system\style\FontAwesomeIcon;
@@ -166,7 +167,7 @@ class Trophy extends DatabaseObject implements ITitledLinkObject, IRouteControll
             return \nl2br(StringUtil::encodeHTML(WCF::getLanguage()->get($this->description)), false);
         }
 
-        return WCF::getLanguage()->get($this->description);
+        return HtmlDescriptionFilter::filter(WCF::getLanguage()->get($this->description));
     }
 
     /**

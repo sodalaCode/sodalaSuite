@@ -152,6 +152,12 @@ class LikeAction extends AbstractDatabaseObjectAction implements IGroupedUserLis
         if ($this->likeableObject->getUserID() == WCF::getUser()->userID) {
             throw new PermissionDeniedException();
         }
+
+        if ($this->objectTypeProvider instanceof IRestrictedLikeObjectTypeProvider) {
+            if (!$this->objectTypeProvider->canLike($this->likeableObject)) {
+                throw new PermissionDeniedException();
+            }
+        }
     }
 
     /**

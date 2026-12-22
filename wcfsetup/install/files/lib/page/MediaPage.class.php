@@ -7,6 +7,7 @@ use wcf\data\media\Media;
 use wcf\data\media\MediaEditor;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
+use wcf\system\WCF;
 use wcf\util\FileReader;
 use wcf\util\StringUtil;
 
@@ -106,6 +107,9 @@ class MediaPage extends AbstractPage
             'maxAge' => $maxAge,
         ]);
 
+        $this->fileReader->addHeader('content-security-policy', "default-src 'none'; style-src 'unsafe-inline';");
+        $this->fileReader->addHeader('x-content-type-options', 'nosniff');
+
         if ($this->eTag !== null) {
             $this->fileReader->addHeader('ETag', '"' . $this->eTag . '"');
         }
@@ -128,6 +132,9 @@ class MediaPage extends AbstractPage
         if (!$this->media->isAccessible()) {
             throw new PermissionDeniedException();
         }
+        if (!$this->media->isImage && !$this->canAccessContent()) {
+            throw new PermissionDeniedException();
+        }
 
         if (isset($_REQUEST['thumbnail'])) {
             $this->thumbnail = StringUtil::trim($_REQUEST['thumbnail']);
@@ -143,6 +150,24 @@ class MediaPage extends AbstractPage
         if ($this->thumbnail && !$this->media->{$this->thumbnail . 'ThumbnailType'}) {
             $this->thumbnail = '';
         }
+    }
+
+    /**
+     * Images must be available at any time, because they are used by the login form, the
+     * maintenance page and emails. All other files are regular content, this page has to take
+     * care of the protection itself because it is available during the maintenance mode.
+     */
+    private function canAccessContent(): bool
+    {
+        if (\OFFLINE && !WCF::getSession()->getPermission('admin.general.canViewPageDuringOfflineMode')) {
+            return false;
+        }
+
+        if (\FORCE_LOGIN && (!WCF::getUser()->userID || WCF::getUser()->pendingActivation())) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

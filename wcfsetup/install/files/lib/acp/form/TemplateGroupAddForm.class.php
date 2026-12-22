@@ -56,7 +56,7 @@ class TemplateGroupAddForm extends AbstractFormBuilderForm
                 ->appendChildren([
                     SelectFormField::create('parentTemplateGroupID')
                         ->label('wcf.acp.template.group.parentTemplateGroup')
-                        ->options($availableTemplateGroups)
+                        ->options($availableTemplateGroups, labelLanguageItems: false)
                         ->available(\count($availableTemplateGroups) > 0),
                     TextFormField::create('templateGroupName')
                         ->label('wcf.global.name')

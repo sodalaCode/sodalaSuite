@@ -15,12 +15,7 @@ import User from "../User";
 import * as DateUtil from "../Date/Util";
 import * as FileUtil from "../FileUtil";
 import * as DomChangeListener from "../Dom/Change/Listener";
-import {
-  Media,
-  MediaUploadOptions,
-  MediaUploadError,
-  MediaUploadAjaxResponseData,
-} from "./Data";
+import { Media, MediaUploadOptions, MediaUploadError, MediaUploadAjaxResponseData } from "./Data";
 import * as EventHandler from "../Event/Handler";
 import MediaManager from "./Manager/Base";
 

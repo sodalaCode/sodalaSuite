@@ -39,7 +39,7 @@ final class EnableAssignment implements IController
     {
         WCF::getSession()->checkPermissions(['admin.user.canManageGroupAssignment']);
 
-        if (!$assignment->isDisabled) {
+        if (!$assignment->isDisabled || !$assignment->getUserGroup()->isAccessible()) {
             throw new PermissionDeniedException();
         }
     }

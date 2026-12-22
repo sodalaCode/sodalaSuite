@@ -26,7 +26,8 @@
 	&.interactive {
 		pointer-events: all;
 
-		> span, button {
+		> span,
+		button {
 			cursor: pointer;
 
 			&:not(:first-child) {

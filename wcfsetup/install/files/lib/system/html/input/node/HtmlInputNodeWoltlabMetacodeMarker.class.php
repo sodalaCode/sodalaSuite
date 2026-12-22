@@ -243,6 +243,15 @@ class HtmlInputNodeWoltlabMetacodeMarker extends AbstractHtmlInputNode
                 ];
             }
 
+            if ($pairs[$uuid][$name ? 'open' : 'close'] !== null) {
+                // The identifier is unique for markers created by the bbcode parser. Discard
+                // duplicates, they would otherwise remain in the document and be converted
+                // after the attributes of the metacodes have been validated.
+                DOMUtil::removeNode($element);
+
+                continue;
+            }
+
             if ($name) {
                 $pairs[$uuid]['attributes'] = $attributes;
                 $pairs[$uuid]['name'] = $name;

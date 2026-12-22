@@ -72,6 +72,12 @@ class UserProfileCommentManager extends AbstractCommentManager implements
         }
 
         // check visibility
+        if (
+            $userProfile->userID != WCF::getUser()->userID
+            && !WCF::getSession()->getPermission('user.profile.canViewUserProfile')
+        ) {
+            return false;
+        }
         if ($userProfile->isProtected()) {
             return false;
         }

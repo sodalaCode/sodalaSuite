@@ -89,7 +89,7 @@ class ContactAttachmentObjectType extends AbstractAttachmentObjectType
      */
     public function canDelete($objectID)
     {
-        return $this->canUpload($objectID);
+        return $this->canDownload($objectID);
     }
 
     /**

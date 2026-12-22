@@ -9,9 +9,11 @@ on:
     - "6.3"
     paths:
     - "com.woltlab.wcf/*.xml"
+    - "wcfsetup/install/lang/*.xml"
   pull_request:
     paths:
     - "com.woltlab.wcf/*.xml"
+    - "wcfsetup/install/lang/*.xml"
 
 permissions:
   contents: read
@@ -29,4 +31,4 @@ jobs:
       uses: actions/checkout@v6
     - name: Run xmllint
       run: |
-        ! find com.woltlab.wcf/ -type f -name '*.xml' -exec xmllint --noout '{}' \; 2>&1 | grep -v '^$'
+        ! find com.woltlab.wcf/ wcfsetup/install/lang/ -type f -name '*.xml' -exec xmllint --noout '{}' \; 2>&1 | grep -v '^$'

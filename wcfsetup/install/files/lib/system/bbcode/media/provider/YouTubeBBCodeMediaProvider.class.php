@@ -24,8 +24,9 @@ class YouTubeBBCodeMediaProvider implements IBBCodeMediaProvider
         $startParameter = $queryString['t'] ?? $queryString['time_continue'] ?? $queryString['start'] ?? '';
         $endParameter = $queryString['end'] ?? '';
 
-        $start = $this->timeToSeconds($startParameter);
-        $end = $this->timeToSeconds($endParameter);
+        // `parse_str()` creates arrays for parameters such as `t[]=1`.
+        $start = \is_string($startParameter) ? $this->timeToSeconds($startParameter) : 0;
+        $end = \is_string($endParameter) ? $this->timeToSeconds($endParameter) : 0;
 
         return '<div class="messageVideoContainer"><iframe src="https://www.youtube-nocookie.com/embed/' . $matches['ID'] . '?wmode=transparent' . ($start ? '&amp;start=' . $start : '') . ($end ? '&amp;end=' . $end : '') . '&amp;rel=0" width="560" height="315" allowfullscreen referrerpolicy="strict-origin"></iframe></div>';
     }

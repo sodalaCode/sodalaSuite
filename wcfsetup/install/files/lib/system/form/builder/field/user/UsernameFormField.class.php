@@ -22,6 +22,7 @@ use wcf\system\form\builder\field\TMinimumLengthFormField;
 use wcf\system\form\builder\field\TNullableFormField;
 use wcf\system\form\builder\field\TPlaceholderFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
+use wcf\util\StringUtil;
 use wcf\util\UserUtil;
 
 /**
@@ -107,7 +108,7 @@ final class UsernameFormField extends AbstractFormField implements
             $value = $this->getDocument()->getRequestData($this->getPrefixedId());
 
             if (\is_string($value)) {
-                $this->value = $value;
+                $this->value = StringUtil::trim($value);
             }
         }
 

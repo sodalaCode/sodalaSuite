@@ -180,7 +180,8 @@ namespace wcf\functions\exception {
 		touch($logFile);
 
 		$stripNewlines = function ($item) {
-			return str_replace("\n", ' ', $item);
+			// Any kind of newline is recognized when the log file is parsed.
+			return str_replace(["\r\n", "\r", "\n"], ' ', (string)$item);
 		};
 
 		$getExtraInformation = function (\Throwable $e) {

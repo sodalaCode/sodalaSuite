@@ -19,6 +19,11 @@ final class ContactFormFileProcessor extends AbstractFileProcessor
     private const SESSION_VARIABLE_PREFIX = 'contact_form_file_processor_';
     private const SESSION_VARIABLE = self::SESSION_VARIABLE_PREFIX . '%d';
 
+    /**
+     * id of the file that has been uploaded by the current request
+     */
+    private ?int $uploadedFileID = null;
+
     #[\Override]
     public function acceptUpload(string $filename, int $fileSize, array $context): FileProcessorPreflightResult
     {
@@ -38,17 +43,24 @@ final class ContactFormFileProcessor extends AbstractFileProcessor
     }
 
     #[\Override]
+    public function validateUpload(File $file): void
+    {
+        $this->uploadedFileID = $file->fileID;
+    }
+
+    #[\Override]
     public function canAdopt(File $file, array $context): bool
     {
-        return true;
+        // The form submits the ids of the files, these must not refer to the files of someone else.
+        return $file->fileID === $this->uploadedFileID || $this->isUploader($file);
     }
 
     #[\Override]
     public function adopt(File $file, array $context): void
     {
-        // Save the `fileID` in the session variable so that the current user can download or delete it.
-        WCF::getSession()->register(\sprintf(self::SESSION_VARIABLE, $file->fileID), TIME_NOW);
-        WCF::getSession()->update();
+        // Save the `fileID` in the session variable so that the current user can download, delete or
+        // submit it. Files are uploaded in parallel, these requests must not overwrite each other.
+        WCF::getSession()->persistVariable(\sprintf(self::SESSION_VARIABLE, $file->fileID), TIME_NOW);
     }
 
     #[\Override]
@@ -80,9 +92,7 @@ final class ContactFormFileProcessor extends AbstractFileProcessor
     #[\Override]
     public function canDelete(File $file): bool
     {
-        return WCF::getSession()->getVar(
-            \sprintf(self::SESSION_VARIABLE, $file->fileID)
-        ) !== null;
+        return $this->isUploader($file);
     }
 
     #[\Override]
@@ -92,6 +102,11 @@ final class ContactFormFileProcessor extends AbstractFileProcessor
             return true;
         }
 
+        return $this->isUploader($file);
+    }
+
+    private function isUploader(File $file): bool
+    {
         return WCF::getSession()->getVar(
             \sprintf(self::SESSION_VARIABLE, $file->fileID)
         ) !== null;
@@ -160,9 +175,10 @@ final class ContactFormFileProcessor extends AbstractFileProcessor
     private function unregisterFiles(array $fileIDs): void
     {
         foreach ($fileIDs as $fileID) {
-            WCF::getSession()->unregister(
-                \sprintf(self::SESSION_VARIABLE, $fileID)
-            );
+            $key = \sprintf(self::SESSION_VARIABLE, $fileID);
+            if (WCF::getSession()->getVar($key) !== null) {
+                WCF::getSession()->persistVariable($key, null);
+            }
         }
     }
 

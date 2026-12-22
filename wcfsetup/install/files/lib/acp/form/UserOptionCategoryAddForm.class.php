@@ -14,6 +14,7 @@ use wcf\system\form\builder\field\ShowOrderFormField;
 use wcf\system\form\builder\field\TextFormField;
 use wcf\system\form\builder\IFormDocument;
 use wcf\system\language\I18nHandler;
+use wcf\util\StringUtil;
 
 /**
  * Shows the form for adding new user option categories.
@@ -61,7 +62,7 @@ class UserOptionCategoryAddForm extends AbstractFormBuilderForm
                         ->i18nRequired()
                         ->languageItemPattern('wcf.user.option.category.(category\d+|[\w\.]+)'),
                     ShowOrderFormField::create()
-                        ->options($this->getCategories()),
+                        ->options($this->getCategories(), labelLanguageItems: false),
                 ]),
         ]);
     }
@@ -132,7 +133,7 @@ class UserOptionCategoryAddForm extends AbstractFormBuilderForm
         $categoryList->readObjects();
 
         return \array_map(
-            static fn($category) => $category->getTitle(),
+            static fn($category) => StringUtil::encodeHTML($category->getTitle()),
             $categoryList->getObjects()
         );
     }

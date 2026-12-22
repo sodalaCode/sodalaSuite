@@ -10,6 +10,7 @@ use wcf\data\user\group\assignment\UserGroupAssignmentAction;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\exception\PermissionDeniedException;
 use wcf\system\WCF;
 
 /**
@@ -25,17 +26,21 @@ final class DeleteAssignment implements IController
 {
     public function __invoke(ServerRequestInterface $request, array $variables): ResponseInterface
     {
-        $this->assertAssignmentCanBeDeleted();
-
         $assignment = Helper::fetchObjectFromRequestParameter($variables['id'], UserGroupAssignment::class);
+
+        $this->assertAssignmentCanBeDeleted($assignment);
 
         (new UserGroupAssignmentAction([$assignment], 'delete'))->executeAction();
 
         return new JsonResponse([]);
     }
 
-    private function assertAssignmentCanBeDeleted(): void
+    private function assertAssignmentCanBeDeleted(UserGroupAssignment $assignment): void
     {
         WCF::getSession()->checkPermissions(['admin.user.canManageGroupAssignment']);
+
+        if (!$assignment->getUserGroup()->isAccessible()) {
+            throw new PermissionDeniedException();
+        }
     }
 }

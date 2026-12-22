@@ -51,8 +51,12 @@ class LikeableCommentProvider extends AbstractObjectTypeProvider implements
         }
 
         $objectType = CommentHandler::getInstance()->getObjectType($object->objectTypeID);
+        $commentManager = CommentHandler::getInstance()->getCommentManager($objectType->objectType);
+        if (!$commentManager->isAccessible($object->objectID)) {
+            return false;
+        }
 
-        return CommentHandler::getInstance()->getCommentManager($objectType->objectType)->isAccessible($object->objectID);
+        return !$object->isDisabled || $commentManager->canModerate($object->objectTypeID, $object->objectID);
     }
 
     /**
@@ -71,7 +75,7 @@ class LikeableCommentProvider extends AbstractObjectTypeProvider implements
         // group likes by object type id
         $likeData = [];
         foreach ($likes as $like) {
-            if (isset($comments[$like->objectID])) {
+            if (isset($comments[$like->objectID]) && !$comments[$like->objectID]->isDisabled) {
                 if (!isset($likeData[$comments[$like->objectID]->objectTypeID])) {
                     $likeData[$comments[$like->objectID]->objectTypeID] = [];
                 }

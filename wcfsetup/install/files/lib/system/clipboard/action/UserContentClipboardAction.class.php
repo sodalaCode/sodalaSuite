@@ -3,6 +3,7 @@
 namespace wcf\system\clipboard\action;
 
 use wcf\data\clipboard\action\ClipboardAction;
+use wcf\data\user\group\UserGroup;
 use wcf\data\user\User;
 use wcf\data\user\UserContentAction;
 use wcf\system\request\LinkHandler;
@@ -79,7 +80,9 @@ class UserContentClipboardAction extends AbstractClipboardAction
 
         $userIDs = [];
         foreach ($this->objects as $user) {
-            $userIDs[] = $user->userID;
+            if (UserGroup::isAccessibleGroup($user->getGroupIDs())) {
+                $userIDs[] = $user->userID;
+            }
         }
 
         return $userIDs;

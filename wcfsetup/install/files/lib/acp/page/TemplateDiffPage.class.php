@@ -27,6 +27,11 @@ class TemplateDiffPage extends AbstractPage
     public $activeMenuItem = 'wcf.acp.menu.link.template';
 
     /**
+     * @inheritDoc
+     */
+    public $neededPermissions = ['admin.template.canManageTemplate'];
+
+    /**
      * template id
      * @var int
      */

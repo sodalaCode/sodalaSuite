@@ -2,6 +2,7 @@
 
 namespace wcf\system\user\activity\event;
 
+use wcf\data\article\content\ArticleContentList;
 use wcf\data\article\ViewableArticleList;
 use wcf\system\SingletonFactory;
 use wcf\system\WCF;
@@ -45,8 +46,17 @@ class ArticleCommentResponseUserActivityEvent extends SingletonFactory implement
             $articleList->readObjects();
             foreach ($articleList as $article) {
                 $articles[$article->articleID] = $article;
+            }
 
-                $articleContentToArticle[$article->getArticleContent()->articleContentID] = $article->articleID;
+            // The comments may belong to any language version of the article, not just
+            // to the one that is displayed to the current user.
+            $articleContentList = new ArticleContentList();
+            $articleContentList->setObjectIDs($this->commentObjectIDs);
+            $articleContentList->readObjects();
+            foreach ($articleContentList as $articleContent) {
+                if (isset($articles[$articleContent->articleID])) {
+                    $articleContentToArticle[$articleContent->articleContentID] = $articleContent->articleID;
+                }
             }
         }
 
@@ -62,7 +72,7 @@ class ArticleCommentResponseUserActivityEvent extends SingletonFactory implement
                     $article = $articles[$articleContentToArticle[$comment->objectID]];
 
                     // check permissions
-                    if (!$article->canRead()) {
+                    if (!$article->canRead() || !$article->enableComments) {
                         continue;
                     }
                     $event->setIsAccessible();

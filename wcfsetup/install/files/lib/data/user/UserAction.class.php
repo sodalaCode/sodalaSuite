@@ -322,6 +322,21 @@ class UserAction extends AbstractDatabaseObjectAction implements IClipboardActio
     public function update()
     {
         if (isset($this->parameters['data']) || isset($this->parameters['counters'])) {
+            $hasNewPassword = isset($this->parameters['data'])
+                && \array_key_exists('password', $this->parameters['data'])
+                && $this->parameters['data']['password'] !== '';
+
+            if ($hasNewPassword) {
+                // Requests that were made before the password has been changed must not be able
+                // to undo the change, either by setting another password or by replacing the
+                // email address first.
+                $this->parameters['data'] += [
+                    'lostPasswordKey' => '',
+                    'newEmail' => '',
+                    'reactivationCode' => 0,
+                ];
+            }
+
             parent::update();
 
             if (isset($this->parameters['data']['languageID'])) {
@@ -336,11 +351,7 @@ class UserAction extends AbstractDatabaseObjectAction implements IClipboardActio
                 }
             }
 
-            if (
-                isset($this->parameters['data'])
-                && \array_key_exists('password', $this->parameters['data'])
-                && $this->parameters['data']['password'] !== ''
-            ) {
+            if ($hasNewPassword) {
                 foreach ($this->getObjects() as $object) {
                     SessionHandler::getInstance()->deleteUserSessionsExcept(
                         $object->getDecoratedObject(),
@@ -546,7 +557,10 @@ class UserAction extends AbstractDatabaseObjectAction implements IClipboardActio
         $list = [];
 
         if ($this->parameters['data']['includeUserGroups']) {
-            if ($this->parameters['data']['scope'] === 'mention') {
+            if (
+                $this->parameters['data']['scope'] === 'mention'
+                || !WCF::getUser()->userID
+            ) {
                 $accessibleGroups = UserGroup::getMentionableGroups();
             } else {
                 $accessibleGroups = UserGroup::getAllGroups();

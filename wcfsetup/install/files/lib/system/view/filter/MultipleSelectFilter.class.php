@@ -19,6 +19,8 @@ use wcf\system\WCF;
 class MultipleSelectFilter extends AbstractFilter
 {
     /**
+     * String labels are plain text or the names of phrases if `$labelLanguageItems` is `true`.
+     *
      * @param array<string|int, mixed> $options
      */
     public function __construct(
@@ -36,7 +38,10 @@ class MultipleSelectFilter extends AbstractFilter
     {
         return MultipleSelectionFormField::create($this->id)
             ->label($this->languageItem)
-            ->options($this->options, labelLanguageItems: $this->labelLanguageItems);
+            ->options(
+                $this->encodeLabels($this->options, $this->labelLanguageItems),
+                labelLanguageItems: false
+            );
     }
 
     #[\Override]

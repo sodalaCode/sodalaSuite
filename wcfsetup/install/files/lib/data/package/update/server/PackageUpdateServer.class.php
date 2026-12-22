@@ -10,6 +10,7 @@ use wcf\system\Regex;
 use wcf\system\registry\RegistryHandler;
 use wcf\system\WCF;
 use wcf\util\FileUtil;
+use wcf\util\StringUtil;
 use wcf\util\Url;
 
 /**
@@ -57,7 +58,7 @@ class PackageUpdateServer extends DatabaseObject implements ITitledObject
     protected function handleData($data)
     {
         if (!empty($data['metaData'])) {
-            $metaData = @\unserialize($data['metaData']);
+            $metaData = @\unserialize($data['metaData'], ['allowed_classes' => false]);
             if (\is_array($metaData)) {
                 $this->metaData = $metaData;
             }
@@ -269,9 +270,9 @@ class PackageUpdateServer extends DatabaseObject implements ITitledObject
      */
     public function getHighlightedURL(): string
     {
-        $host = Url::parse($this->serverURL)['host'];
+        $host = StringUtil::encodeHTML(Url::parse($this->serverURL)['host']);
 
-        return \str_replace($host, '<strong>' . $host . '</strong>', $this->serverURL);
+        return \str_replace($host, '<strong>' . $host . '</strong>', StringUtil::encodeHTML($this->serverURL));
     }
 
     /**

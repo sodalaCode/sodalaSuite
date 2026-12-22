@@ -438,10 +438,13 @@ abstract class AbstractGridView
 
     /**
      * Returns true, if this grid view is accessible for the active user.
+     *
+     * Every grid view can be requested through the API, regardless of the page that uses it.
+     * Therefore, a grid view is not accessible unless it implements its own check.
      */
     public function isAccessible(): bool
     {
-        return true;
+        return false;
     }
 
     /**
@@ -820,8 +823,11 @@ abstract class AbstractGridView
      */
     public function countRows(): int
     {
+        // Initializing the object list already counts the rows if the page number must be validated.
+        $objectList = $this->getObjectList();
+
         if (!isset($this->objectCount)) {
-            $this->objectCount = $this->getObjectList()->countObjects();
+            $this->objectCount = $objectList->countObjects();
         }
 
         return $this->objectCount;

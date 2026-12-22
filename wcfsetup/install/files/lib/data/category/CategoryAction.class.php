@@ -28,6 +28,19 @@ class CategoryAction extends AbstractDatabaseObjectAction implements
     ISortableAction,
     IToggleAction
 {
+    /**
+     * Columns that can be provided by a request.
+     */
+    private const PERMITTED_COLUMNS = [
+        'description',
+        'descriptionUseHtml',
+        'isDisabled',
+        'objectTypeID',
+        'parentCategoryID',
+        'showOrder',
+        'title',
+    ];
+
     use TDatabaseObjectToggle;
 
     /**
@@ -195,7 +208,16 @@ class CategoryAction extends AbstractDatabaseObjectAction implements
             throw new PermissionDeniedException();
         }
 
+        $this->validateColumns();
         $this->validateDescriptionUseHtml($objectType->getProcessor());
+
+        $parentCategoryID = \intval($this->parameters['data']['parentCategoryID'] ?? 0);
+        if ($parentCategoryID) {
+            $parentCategory = CategoryHandler::getInstance()->getCategory($parentCategoryID);
+            if ($parentCategory?->objectTypeID !== $objectType->objectTypeID) {
+                throw new UserInputException('parentCategoryID', 'invalid');
+            }
+        }
     }
 
     /**
@@ -232,6 +254,8 @@ class CategoryAction extends AbstractDatabaseObjectAction implements
                 throw new UserInputException('objectIDs');
             }
         }
+
+        $this->validateColumns();
 
         foreach ($this->getObjects() as $categoryEditor) {
             if (!$categoryEditor->getProcessor()->canEditCategory()) {
@@ -319,6 +343,19 @@ class CategoryAction extends AbstractDatabaseObjectAction implements
         }
 
         $this->validateAcyclicStructure($newParentCategoryIDs, 'structure');
+    }
+
+    /**
+     * Rejects any column that is maintained internally, for example the id of
+     * the category or the serialized additional data.
+     */
+    private function validateColumns(): void
+    {
+        foreach (\array_keys($this->parameters['data'] ?? []) as $columnName) {
+            if (!\in_array($columnName, self::PERMITTED_COLUMNS, true)) {
+                throw new UserInputException($columnName);
+            }
+        }
     }
 
     /**

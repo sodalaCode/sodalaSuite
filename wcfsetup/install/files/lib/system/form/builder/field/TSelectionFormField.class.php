@@ -180,6 +180,10 @@ trait TSelectionFormField
                     }
                 }
 
+                // Labels derived from objects are plain text that is controlled by users, they
+                // must never be treated as the name of a phrase.
+                $isLanguageItem = $labelLanguageItems && !\is_object($option['label']);
+
                 // validate label
                 if (\is_object($option['label'])) {
                     if (\method_exists($option['label'], '__toString')) {
@@ -202,7 +206,7 @@ trait TSelectionFormField
 
                 // resolve language item for label
                 if (
-                    $labelLanguageItems
+                    $isLanguageItem
                     && \preg_match('~^([a-zA-Z0-9-_]+\.){2,}[a-zA-Z0-9-_]+$~', (string)$option['label'])
                 ) {
                     $option['label'] = WCF::getLanguage()->getDynamicVariable($option['label']);
@@ -250,6 +254,10 @@ trait TSelectionFormField
                     );
                 }
 
+                // Labels derived from objects are plain text that is controlled by users, they
+                // must never be treated as the name of a phrase.
+                $isLanguageItem = $labelLanguageItems && !\is_object($label);
+
                 if (\is_object($label)) {
                     if (\method_exists($label, '__toString')) {
                         $label = StringUtil::encodeHTML((string)$label);
@@ -276,7 +284,7 @@ trait TSelectionFormField
                 }
 
                 // resolve language item for label
-                if ($labelLanguageItems && \preg_match('~^([a-zA-Z0-9-_]+\.){2,}[a-zA-Z0-9-_]+$~', (string)$label)) {
+                if ($isLanguageItem && \preg_match('~^([a-zA-Z0-9-_]+\.){2,}[a-zA-Z0-9-_]+$~', (string)$label)) {
                     $label = WCF::getLanguage()->getDynamicVariable($label);
                 }
 

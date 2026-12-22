@@ -300,7 +300,12 @@ class ArticleAddForm extends AbstractForm
 
         $this->enableComments = 0;
         if (isset($_POST['labelIDs']) && \is_array($_POST['labelIDs'])) {
-            $this->labelIDs = $_POST['labelIDs'];
+            // The keys are the ids of the label groups.
+            $this->labelIDs = \array_filter(
+                ArrayUtil::toIntegerArray($_POST['labelIDs']),
+                \is_int(...),
+                \ARRAY_FILTER_USE_KEY
+            );
         }
         if (isset($_POST['username'])) {
             $this->username = StringUtil::trim($_POST['username']);

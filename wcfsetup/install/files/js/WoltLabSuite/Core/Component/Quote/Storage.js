@@ -49,6 +49,9 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Core", "WoltLabSuite/C
         return {
             ...quote,
             message,
+            // The message is the plain text of the selection, but legacy implementations
+            // return this text as the `rawMessage` too, which is treated as HTML.
+            rawMessage: null,
             uuid,
         };
     }

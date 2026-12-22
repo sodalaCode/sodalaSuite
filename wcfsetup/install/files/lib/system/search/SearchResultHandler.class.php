@@ -59,6 +59,9 @@ final class SearchResultHandler
         if ($this->startIndex >= $this->countSearchResults()) {
             $this->startIndex = $this->countSearchResults() - 1;
         }
+        if ($this->startIndex < 0) {
+            $this->startIndex = 0;
+        }
         $this->endIndex = $this->startIndex + $this->limit;
         if ($this->endIndex > $this->countSearchResults()) {
             $this->endIndex = $this->countSearchResults();

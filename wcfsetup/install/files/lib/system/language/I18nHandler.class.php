@@ -109,7 +109,7 @@ final class I18nHandler extends SingletonFactory
         }
 
         foreach ($this->elementIDs as $elementID) {
-            if (isset($requestData[$elementID])) {
+            if (isset($requestData[$elementID]) && \is_string($requestData[$elementID])) {
                 // you should trim the string before using it; prevents unwanted newlines
                 $this->plainValues[$elementID] = StringUtil::unifyNewlines(StringUtil::trim($requestData[$elementID]));
                 continue;
@@ -120,6 +120,10 @@ final class I18nHandler extends SingletonFactory
                 $this->i18nValues[$elementID] = [];
 
                 foreach ($requestData[$i18nElementID] as $languageID => $value) {
+                    if (!isset($this->availableLanguages[$languageID]) || !\is_string($value)) {
+                        continue;
+                    }
+
                     $this->i18nValues[$elementID][$languageID] = StringUtil::unifyNewlines(StringUtil::trim($value));
                 }
 
@@ -299,12 +303,16 @@ final class I18nHandler extends SingletonFactory
         $conditions->add("languageID IN (?)", [$languageIDs]);
         $conditions->add("languageItem = ?", [$languageVariable]);
 
-        $sql = "SELECT  languageItemID, languageID
+        $sql = "SELECT  languageItemID, languageID, languageItemValue
                 FROM    wcf1_language_item
                 {$conditions}";
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute($conditions->getParameters());
-        $languageItemIDs = $statement->fetchMap('languageID', 'languageItemID');
+        $languageItemIDs = $languageItemValues = [];
+        while ($row = $statement->fetchArray()) {
+            $languageItemIDs[$row['languageID']] = $row['languageItemID'];
+            $languageItemValues[$row['languageID']] = $row['languageItemValue'];
+        }
 
         $insertLanguageIDs = $updateLanguageIDs = [];
         foreach ($languageIDs as $languageID) {
@@ -357,6 +365,12 @@ final class I18nHandler extends SingletonFactory
                     $value = $this->i18nValues[$elementID][$languageID];
                 } else {
                     $value = $this->plainValues[$elementID];
+                }
+
+                // Unchanged phrases that were delivered by a package must keep their origin,
+                // because it decides if template scripting is evaluated.
+                if ($value === $languageItemValues[$languageID]) {
+                    continue;
                 }
 
                 $statement->execute([

@@ -175,7 +175,10 @@ class OptionEditor extends DatabaseObjectEditor implements IEditableCachedObject
                 $writeValue = "'" . \addcslashes($option->optionValue, "'\\") . "'";
             }
 
-            $writer->write("if (!\\defined('{$optionName}')) \\define('{$optionName}', {$writeValue});\n");
+            // The name becomes a part of the source code, too.
+            $constantName = "'" . \addcslashes($optionName, "'\\") . "'";
+
+            $writer->write("if (!\\defined({$constantName})) \\define({$constantName}, {$writeValue});\n");
         }
         unset($options);
 

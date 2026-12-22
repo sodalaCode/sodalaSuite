@@ -29,6 +29,7 @@ use wcf\util\DateUtil;
 use wcf\util\FileUtil;
 use wcf\util\ImageUtil;
 use wcf\util\StringUtil;
+use wcf\util\SvgUtil;
 use wcf\util\XML;
 use wcf\util\XMLWriter;
 
@@ -107,12 +108,15 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
         StyleHandler::getInstance()->resetStylesheet($this->getDecoratedObject());
 
         // remove custom images
-        if ($this->imagePath && $this->imagePath != 'images/') {
-            $this->removeDirectory($this->imagePath);
+        if ($this->imagePath && \str_starts_with($this->imagePath, 'images/')) {
+            $directory = \substr($this->imagePath, \strlen('images/'));
+            if (\trim($directory, '/.') !== '' && $this->isImagePath($directory)) {
+                $this->removeDirectory($this->imagePath);
+            }
         }
 
         // delete preview image
-        if ($this->image) {
+        if ($this->image && $this->isImagePath($this->image)) {
             @\unlink(WCF_DIR . 'images/' . $this->image);
         }
 
@@ -140,6 +144,15 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
         }
 
         return \count($styleList);
+    }
+
+    /**
+     * Returns true if the path, which is relative to the directory `images/`,
+     * does not leave this directory.
+     */
+    private function isImagePath(string $path): bool
+    {
+        return !\in_array('..', \explode('/', FileUtil::unifyDirSeparator($path)), true);
     }
 
     /**
@@ -451,6 +464,19 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
     }
 
     /**
+     * Returns false if the asset is an image or a XML file that contains active content.
+     */
+    private static function isSafeAsset(string $filename): bool
+    {
+        if (!\file_exists($filename)) {
+            return true;
+        }
+
+        return !\in_array(\pathinfo($filename, \PATHINFO_EXTENSION), ['svg', 'xml'], true)
+            || SvgUtil::isSafeFile($filename);
+    }
+
+    /**
      * Imports a style.
      *
      * @param string $filename
@@ -753,10 +779,19 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
 
                         // duplicate pageLogo for mobile version
                         if ($duplicateLogo && $val['filename'] == $styleData['variables']['pageLogo']) {
-                            $imagesTar->extract($key, $style->getAssetPath() . 'm-' . \basename($targetFile));
+                            $mobileLogo = $style->getAssetPath() . 'm-' . \basename($targetFile);
+                            $imagesTar->extract($key, $mobileLogo);
+                            if (!self::isSafeAsset($mobileLogo)) {
+                                \unlink($mobileLogo);
+                            }
                         }
 
                         $imagesTar->extract($key, $targetFile);
+                        if (!self::isSafeAsset($targetFile)) {
+                            \unlink($targetFile);
+
+                            continue;
+                        }
                         FileUtil::makeWritable($targetFile);
 
                         if (\preg_match('/^favicon\-template\.(png|jpg|gif)$/', \basename($targetFile))) {
@@ -785,6 +820,11 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
                 if ($index !== false) {
                     $filename = $style->getAssetPath() . 'stylePreview' . ($type === 'image2x' ? '@2x' : '') . '.' . $fileExtension;
                     $tar->extract($index, $filename);
+                    if (!self::isSafeAsset($filename)) {
+                        \unlink($filename);
+
+                        continue;
+                    }
                     FileUtil::makeWritable($filename);
 
                     if (\file_exists($filename)) {
@@ -812,7 +852,11 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
             if ($index !== false && \in_array($fileExtension, self::VALID_IMAGE_EXTENSIONS)) {
                 $coverPhoto = "{$style->getAssetPath()}coverPhoto.{$fileExtension}";
                 $tar->extract($index, $coverPhoto);
-                FileUtil::makeWritable($coverPhoto);
+                if (self::isSafeAsset($coverPhoto)) {
+                    FileUtil::makeWritable($coverPhoto);
+                } else {
+                    \unlink($coverPhoto);
+                }
 
                 if (\file_exists($coverPhoto)) {
                     try {
@@ -864,8 +908,8 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
     {
         // localize package information
         $sql = "REPLACE INTO    wcf1_language_item
-                                (languageID, languageItem, languageItemValue, languageCategoryID, packageID)
-                VALUES          (?, ?, ?, ?, ?)";
+                                (languageID, languageItem, languageItemValue, languageItemOriginIsSystem, languageCategoryID, packageID)
+                VALUES          (?, ?, ?, 0, ?, ?)";
         $statement = WCF::getDB()->prepare($sql);
 
         // get language list
@@ -941,14 +985,14 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
         $styleTar = new TarWriter($styleTarName, true);
 
         // append style preview image
-        if ($this->image && @\file_exists(WCF_DIR . 'images/' . $this->image)) {
+        if ($this->image && $this->isImagePath($this->image) && @\file_exists(WCF_DIR . 'images/' . $this->image)) {
             $styleTar->add(
                 WCF_DIR . 'images/' . $this->image,
                 '',
                 FileUtil::addTrailingSlash(\dirname(WCF_DIR . 'images/' . $this->image))
             );
         }
-        if ($this->image2x && @\file_exists(WCF_DIR . 'images/' . $this->image2x)) {
+        if ($this->image2x && $this->isImagePath($this->image2x) && @\file_exists(WCF_DIR . 'images/' . $this->image2x)) {
             $styleTar->add(
                 WCF_DIR . 'images/' . $this->image2x,
                 '',

@@ -374,18 +374,58 @@ final class FileProcessor extends SingletonFactory
      */
     public function hasReachedUploadLimit(IFileProcessor $fileProcessor, array $context): bool
     {
-        if ($fileProcessor->isSingleFile()) {
+        $remainingUploads = $this->getRemainingUploads($fileProcessor, $context);
+        if ($remainingUploads === null) {
             return false;
+        }
+
+        $sql = "SELECT  COUNT(*)
+                FROM    wcf1_file_temporary
+                WHERE   objectTypeID = ?
+                    AND context = ?";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([
+            $this->getObjectType($fileProcessor->getObjectTypeName())->objectTypeID,
+            JSON::encode($context),
+        ]);
+
+        return $statement->fetchSingleColumn() >= $remainingUploads;
+    }
+
+    /**
+     * Returns true if the limit was reached by other uploads that have been completed in the
+     * meantime. The preflight is unable to detect these if the client used a different context.
+     *
+     * @param Context $context
+     * @since 6.2
+     */
+    public function hasExceededUploadLimit(IFileProcessor $fileProcessor, array $context): bool
+    {
+        $remainingUploads = $this->getRemainingUploads($fileProcessor, $context);
+
+        return $remainingUploads !== null && $remainingUploads <= 0;
+    }
+
+    /**
+     * Returns the number of files that can be added to the already existing files or `null` if
+     * there is no limit.
+     *
+     * @param Context $context
+     */
+    private function getRemainingUploads(IFileProcessor $fileProcessor, array $context): ?int
+    {
+        if ($fileProcessor->isSingleFile()) {
+            return null;
         }
 
         $existingFiles = $fileProcessor->countExistingFiles($context);
         if ($existingFiles === null) {
-            return false;
+            return null;
         }
 
         $maximumCount = $fileProcessor->getMaximumCount($context);
         if ($maximumCount === null) {
-            return false;
+            return null;
         }
 
         // The client announces a replacement so that the file being replaced,
@@ -398,21 +438,7 @@ final class FileProcessor extends SingletonFactory
             $maximumCount++;
         }
 
-        $sql = "SELECT  COUNT(*)
-                FROM    wcf1_file_temporary
-                WHERE   objectTypeID = ?
-                    AND context = ?";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([
-            $this->getObjectType($fileProcessor->getObjectTypeName())->objectTypeID,
-            JSON::encode($context),
-        ]);
-        $numberOfTemporaryFiles = $statement->fetchSingleColumn();
-        if ($existingFiles + $numberOfTemporaryFiles >= $maximumCount) {
-            return true;
-        }
-
-        return false;
+        return $maximumCount - $existingFiles;
     }
 
     public function getOptimalChunkSize(): int

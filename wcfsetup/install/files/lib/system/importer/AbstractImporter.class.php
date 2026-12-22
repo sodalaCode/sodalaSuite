@@ -47,8 +47,8 @@ abstract class AbstractImporter implements IImporter
         $packageID = PackageCache::getInstance()->getPackageID($package);
 
         $sql = "INSERT INTO             wcf1_language_item
-                                        (languageID, languageItem, languageItemValue, languageCategoryID, packageID)
-                VALUES                  (?, ?, ?, ?, ?)
+                                        (languageID, languageItem, languageItemValue, languageItemOriginIsSystem, languageCategoryID, packageID)
+                VALUES                  (?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE languageItemValue = VALUES(languageItemValue)";
         $statement = WCF::getDB()->prepare($sql);
         WCF::getDB()->beginTransaction();
@@ -57,6 +57,7 @@ abstract class AbstractImporter implements IImporter
                 $itemData['languageID'],
                 $itemData['languageItem'],
                 $itemData['languageItemValue'],
+                0,
                 $this->getLanguageCategoryID($languageCategory),
                 $packageID,
             ]);

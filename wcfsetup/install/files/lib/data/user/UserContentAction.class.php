@@ -22,6 +22,8 @@ class UserContentAction extends UserAction
     public function validateBulkRevert()
     {
         WCF::getSession()->checkPermissions(['admin.content.canBulkRevertContentChanges']);
+
+        $this->__validateAccessibleGroups(false);
     }
 
     /**

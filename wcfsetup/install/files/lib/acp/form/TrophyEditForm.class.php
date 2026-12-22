@@ -161,8 +161,9 @@ class TrophyEditForm extends TrophyAddForm
             $data['badgeColor'] = '';
         } elseif ($this->type == Trophy::TYPE_BADGE) {
             // delete old image icon
-            if (\is_file(WCF_DIR . 'images/trophy/' . $this->trophy->iconFile)) {
-                @\unlink(WCF_DIR . 'images/trophy/' . $this->trophy->iconFile);
+            $iconFile = WCF_DIR . 'images/trophy/' . \basename($this->trophy->iconFile);
+            if (\is_file($iconFile)) {
+                @\unlink($iconFile);
             }
 
             $data['iconName'] = $this->iconName;

@@ -205,7 +205,7 @@
 @include only_safari_no_ios(
 	".pageHeaderPanel > .layoutBoundary",
 	(
-		transform: translateZ(0)
+		transform: translateZ(0),
 	)
 );
 

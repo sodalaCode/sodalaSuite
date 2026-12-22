@@ -578,7 +578,7 @@
 		});
 		
 		{if !$labelGroups|empty}
-			new WCF.Label.ArticleLabelChooser({ {implode from=$labelGroupsToCategories key=__labelCategoryID item=labelGroupIDs}{$__labelCategoryID}: [ {implode from=$labelGroupIDs item=labelGroupID}{$labelGroupID}{/implode} ] {/implode} }, { {implode from=$labelIDs key=groupID item=labelID}{$groupID}: {$labelID}{/implode} }, '.articleAddForm');
+			new WCF.Label.ArticleLabelChooser({ {implode from=$labelGroupsToCategories key=__labelCategoryID item=labelGroupIDs}{$__labelCategoryID}: [ {implode from=$labelGroupIDs item=labelGroupID}{$labelGroupID}{/implode} ] {/implode} }, { {implode from=$labelIDs key=groupID item=labelID}{$groupID|intval}: {$labelID|intval}{/implode} }, '.articleAddForm');
 		{/if}
 	});
 </script>

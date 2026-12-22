@@ -407,9 +407,16 @@ class UserListPage extends SortablePage
      */
     protected function readUserOptions()
     {
+        // The options serve as columns and as sort fields. `UserSearchForm` offers
+        // the editable options.
+        $options = \array_filter(
+            UserOptionCacheBuilder::getInstance()->getData([], 'options'),
+            static fn(UserOption $option) => $option->isVisible() || $option->isEditable()
+        );
+
         $this->options = \array_map(
             static fn(UserOption $option) => new ViewableUserOption($option),
-            UserOptionCacheBuilder::getInstance()->getData([], 'options')
+            $options
         );
     }
 

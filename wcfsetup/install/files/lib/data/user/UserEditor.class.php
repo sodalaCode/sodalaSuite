@@ -8,6 +8,7 @@ use wcf\data\IEditableCachedObject;
 use wcf\data\user\group\UserGroup;
 use wcf\system\clipboard\ClipboardHandler;
 use wcf\system\language\LanguageFactory;
+use wcf\system\moderation\queue\ModerationQueueManager;
 use wcf\system\user\authentication\password\algorithm\Invalid as InvalidPasswordAlgorithm;
 use wcf\system\user\authentication\password\PasswordAlgorithmManager;
 use wcf\system\user\storage\UserStorageHandler;
@@ -211,6 +212,8 @@ class UserEditor extends DatabaseObjectEditor implements IEditableCachedObject
                 $statement->execute([$this->userID, $groupID]);
             }
         }
+
+        ModerationQueueManager::resetAssignments($this->userID);
     }
 
     /**
@@ -223,6 +226,8 @@ class UserEditor extends DatabaseObjectEditor implements IEditableCachedObject
                 VALUES              (?, ?)";
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute([$this->userID, $groupID]);
+
+        ModerationQueueManager::resetAssignments($this->userID);
     }
 
     /**
@@ -235,6 +240,8 @@ class UserEditor extends DatabaseObjectEditor implements IEditableCachedObject
                         AND groupID = ?";
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute([$this->userID, $groupID]);
+
+        ModerationQueueManager::resetAssignments($this->userID);
     }
 
     /**
@@ -254,6 +261,8 @@ class UserEditor extends DatabaseObjectEditor implements IEditableCachedObject
                 $groupID,
             ]);
         }
+
+        ModerationQueueManager::resetAssignments($this->userID);
     }
 
     /**

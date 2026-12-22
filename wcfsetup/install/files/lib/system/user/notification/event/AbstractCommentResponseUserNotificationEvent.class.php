@@ -3,6 +3,7 @@
 namespace wcf\system\user\notification\event;
 
 use wcf\system\cache\runtime\CommentRuntimeCache;
+use wcf\system\comment\CommentHandler;
 use wcf\system\user\notification\object\CommentResponseUserNotificationObject;
 
 /**
@@ -71,6 +72,21 @@ abstract class AbstractCommentResponseUserNotificationEvent extends AbstractShar
     public function getEventHash()
     {
         return \sha1($this->eventID . '-' . $this->getUserNotificationObject()->commentID);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function checkAccess()
+    {
+        $comment = CommentRuntimeCache::getInstance()->getObject($this->getUserNotificationObject()->commentID);
+        if ($comment === null) {
+            return false;
+        }
+
+        return CommentHandler::getInstance()
+            ->getCommentManagerByID($comment->objectTypeID)
+            ->isAccessible($comment->objectID);
     }
 
     /**

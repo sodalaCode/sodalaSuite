@@ -78,6 +78,8 @@ class UserOptionEditForm extends UserOptionAddForm
     #[\Override]
     public function saved()
     {
+        $this->filterDescription();
+
         I18nHandler::getInstance()->save(
             'optionName',
             'wcf.user.option.' . $this->formObject->optionName,

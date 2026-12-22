@@ -33,7 +33,7 @@
 					</div>
 				{/if}
 			{else}
-				{if $poll->canVote() && !$poll->isParticipant()}
+				{if ($poll->canVote() && !$poll->isParticipant()) || !$poll->canSeeResult()}
 					{assign var='__pollView' value='vote'}
 					<div data-key="vote">
 						{include file='pollVote'}
@@ -51,7 +51,7 @@
 	</section>
 
 	{hascontent}
-		<div class="formSubmit jsOnly"{if !$poll->canVote() && $__pollView === 'result' && !$poll->canSeeResult()} style="display: none"{/if}>
+		<div class="formSubmit jsOnly"{if !$poll->canVote() && !$poll->canSeeResult()} style="display: none"{/if}>
 			{content}
 				{if $__wcf->getUser()->userID}
 					<button type="button" class="button small votePollButton"{if $poll->canVote() && $__pollView === 'vote'} disabled{else} hidden{/if}>{lang}wcf.poll.button.vote{/lang}</button>

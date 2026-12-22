@@ -3,6 +3,7 @@
 namespace wcf\system\cronjob;
 
 use wcf\data\cronjob\Cronjob;
+use wcf\data\user\group\UserGroup;
 use wcf\data\user\UserAction;
 use wcf\system\cache\builder\UserGroupAssignmentCacheBuilder;
 use wcf\system\user\group\assignment\UserGroupAssignmentHandler;
@@ -30,6 +31,11 @@ class UserGroupAssignmentCronjob extends AbstractCronjob
 
         $assignmentCount = 0;
         foreach ($assignments as $assignment) {
+            // The membership of the owner group is never granted automatically.
+            if (UserGroup::getGroupByID($assignment->groupID)?->isOwner() ?? true) {
+                continue;
+            }
+
             if (!isset($usersToGroup[$assignment->groupID])) {
                 $usersToGroup[$assignment->groupID] = [];
             }

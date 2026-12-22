@@ -3,8 +3,8 @@
 namespace wcf\system;
 
 /**
- * Decorates `WCF` and is used in enterprise mode for non-owners in templates so that access to the
- * database and the template is blocked.
+ * Decorates `WCF` and is used in templates and phrases so that access to the database and the
+ * template engine is blocked.
  *
  * @author  Matthias Schmidt
  * @copyright   2001-2019 WoltLab GmbH

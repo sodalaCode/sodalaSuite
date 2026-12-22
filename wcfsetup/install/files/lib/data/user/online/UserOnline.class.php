@@ -5,6 +5,7 @@ namespace wcf\data\user\online;
 use wcf\data\page\PageCache;
 use wcf\data\user\UserProfile;
 use wcf\system\event\EventHandler;
+use wcf\system\html\HtmlDescriptionFilter;
 use wcf\system\page\handler\IOnlineLocationPageHandler;
 use wcf\system\spider\Spider;
 use wcf\system\spider\SpiderHandler;
@@ -54,7 +55,7 @@ class UserOnline extends UserProfile
         $username = StringUtil::encodeHTML($this->username);
 
         if ($this->userOnlineMarking && $this->userOnlineMarking != '%s') {
-            $username = \str_replace('%s', $username, $this->userOnlineMarking);
+            $username = \str_replace('%s', $username, HtmlDescriptionFilter::filter($this->userOnlineMarking));
         }
 
         if ($this->canViewOnlineStatus == UserProfile::ACCESS_NOBODY) {

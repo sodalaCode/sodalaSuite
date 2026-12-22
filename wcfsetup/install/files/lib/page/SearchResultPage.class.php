@@ -81,7 +81,7 @@ class SearchResultPage extends MultipleLinkPage
     {
         parent::readParameters();
 
-        if (isset($_REQUEST['highlight'])) {
+        if (isset($_REQUEST['highlight']) && \is_string($_REQUEST['highlight'])) {
             $this->highlight = $_REQUEST['highlight'];
         }
         if (isset($_REQUEST['id'])) {

@@ -5,6 +5,7 @@ namespace wcf\data\notice;
 use wcf\data\condition\Condition;
 use wcf\data\DatabaseObject;
 use wcf\system\condition\ConditionHandler;
+use wcf\system\html\HtmlDescriptionFilter;
 use wcf\system\request\IRouteController;
 use wcf\system\user\storage\UserStorageHandler;
 use wcf\system\WCF;
@@ -56,10 +57,10 @@ class Notice extends DatabaseObject implements IRouteController
         ]);
 
         if (!$this->noticeUseHtml) {
-            $text = \nl2br(StringUtil::encodeHTML($text), false);
+            return \nl2br(StringUtil::encodeHTML($text), false);
         }
 
-        return $text;
+        return HtmlDescriptionFilter::filter($text);
     }
 
     /**

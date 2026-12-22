@@ -105,8 +105,11 @@ class SitemapRebuildWorker extends AbstractRebuildDataWorker
                     $this->prepareSitemapObject($sitemapObject);
                     $processor = $sitemapObject->getProcessor();
 
+                    // The sitemaps are static files that are available to everyone, they must not
+                    // disclose the titles of contents that are only accessible after a login.
                     if (
-                        $processor->isAvailableType()
+                        !\FORCE_LOGIN
+                        && $processor->isAvailableType()
                         && !$this->sitemapData[$sitemapObject->objectType]['isDisabled']
                     ) {
                         $this->sitemapObjects[] = $sitemapObject;

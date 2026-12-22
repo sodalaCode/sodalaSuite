@@ -2,6 +2,9 @@
 
 namespace wcf\acp\form;
 
+use wcf\data\object\type\ObjectType;
+use wcf\system\WCF;
+
 /**
  * Shows the user bulk processing form.
  *
@@ -20,4 +23,12 @@ class UserBulkProcessingForm extends AbstractBulkProcessingForm
      * @inheritDoc
      */
     public $objectTypeName = 'com.woltlab.wcf.bulkProcessing.user';
+
+    #[\Override]
+    protected function canUseCondition(ObjectType $objectType): bool
+    {
+        // The number of matches discloses the email addresses, because any part of them can be searched for.
+        return $objectType->objectType !== 'com.woltlab.wcf.email'
+            || WCF::getSession()->getPermission('admin.user.canEditMailAddress');
+    }
 }

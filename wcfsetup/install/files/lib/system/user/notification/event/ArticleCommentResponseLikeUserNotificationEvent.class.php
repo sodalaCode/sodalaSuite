@@ -4,6 +4,7 @@ namespace wcf\system\user\notification\event;
 
 use wcf\system\cache\runtime\UserRuntimeCache;
 use wcf\system\cache\runtime\ViewableArticleContentRuntimeCache;
+use wcf\system\comment\CommentHandler;
 use wcf\system\user\notification\object\LikeUserNotificationObject;
 use wcf\system\WCF;
 
@@ -128,6 +129,16 @@ class ArticleCommentResponseLikeUserNotificationEvent extends AbstractSharedUser
     public function getEventHash()
     {
         return \sha1($this->eventID . '-' . $this->getUserNotificationObject()->objectID);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function checkAccess()
+    {
+        return CommentHandler::getInstance()
+            ->getCommentManager('com.woltlab.wcf.articleComment')
+            ->isAccessible($this->additionalData['objectID']);
     }
 
     /**

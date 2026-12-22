@@ -34,7 +34,7 @@ class SearchResultTextParser extends SingletonFactory
      */
     protected function init()
     {
-        if (isset($_GET['highlight'])) {
+        if (isset($_GET['highlight']) && \is_string($_GET['highlight'])) {
             $keywordString = $_GET['highlight'];
 
             // remove search operators

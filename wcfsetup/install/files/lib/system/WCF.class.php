@@ -79,7 +79,7 @@ if (\function_exists('mb_regex_encoding')) {
 \mb_language('uni');
 
 // define current woltlab suite version
-\define('WCF_VERSION', '6.2.8');
+\define('WCF_VERSION', '6.2.10');
 
 // define current unix timestamp
 \define('TIME_NOW', \time());
@@ -270,7 +270,15 @@ class WCF
             RegistryHandler::getInstance()->shutdown();
             UserStorageHandler::getInstance()->shutdown();
         } catch (\Exception $exception) {
-            exit("<pre>WCF::destruct() Unhandled exception: " . $exception->getMessage() . "\n\n" . $exception->getTraceAsString());
+            // The response has already been sent, the exception remains unnoticed without the log
+            // and must not be shown to regular visitors.
+            \wcf\functions\exception\logThrowable($exception);
+
+            if (self::debugModeIsEnabled(true)) {
+                exit("<pre>WCF::destruct() Unhandled exception: " . StringUtil::encodeHTML(
+                    $exception->getMessage() . "\n\n" . $exception->getTraceAsString()
+                ));
+            }
         }
     }
 
@@ -788,11 +796,8 @@ class WCF
      */
     protected function assignDefaultTemplateVariables(): void
     {
-        $wcf = $this;
-
-        if (ENABLE_ENTERPRISE_MODE) {
-            $wcf = new TemplateScriptingCore($wcf);
-        }
+        // Templates and phrases must not be able to access the database or to compile templates.
+        $wcf = new TemplateScriptingCore($this);
 
         self::getTPL()->registerPrefilter(['event', 'hascontent', 'lang', 'jsphrase', 'jslang', 'csrfToken', 'icon']);
         self::getTPL()->assign([

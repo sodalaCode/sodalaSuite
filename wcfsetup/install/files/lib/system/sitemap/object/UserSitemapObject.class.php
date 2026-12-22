@@ -27,6 +27,15 @@ class UserSitemapObject extends AbstractSitemapObjectObjectType
         return User::class;
     }
 
+    #[\Override]
+    public function getObjectList()
+    {
+        $userList = new UserList();
+        $userList->getConditionBuilder()->add('user_table.banned = ?', [0]);
+
+        return $userList;
+    }
+
     /**
      * @inheritDoc
      */

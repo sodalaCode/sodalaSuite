@@ -95,6 +95,13 @@ class CommentResponseAction extends AbstractDatabaseObjectAction
         if (!$this->commentManager->isAccessible($this->comment->objectID)) {
             throw new PermissionDeniedException();
         }
+
+        if (
+            $this->comment->isDisabled
+            && !$this->commentManager->canModerate($this->comment->objectTypeID, $this->comment->objectID)
+        ) {
+            throw new PermissionDeniedException();
+        }
     }
 
     /**

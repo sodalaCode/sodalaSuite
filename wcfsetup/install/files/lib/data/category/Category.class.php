@@ -10,6 +10,7 @@ use wcf\system\category\CategoryHandler;
 use wcf\system\category\CategoryPermissionHandler;
 use wcf\system\category\ICategoryType;
 use wcf\system\exception\PermissionDeniedException;
+use wcf\system\html\HtmlDescriptionFilter;
 use wcf\system\request\IRouteController;
 use wcf\system\WCF;
 
@@ -251,7 +252,9 @@ class Category extends ProcessibleDatabaseObject implements IPermissionObject, I
     public function getDescription()
     {
         if ($this->description) {
-            return WCF::getLanguage()->get($this->description);
+            $description = WCF::getLanguage()->get($this->description);
+
+            return $this->descriptionUseHtml ? HtmlDescriptionFilter::filter($description) : $description;
         }
 
         return '';
@@ -264,7 +267,7 @@ class Category extends ProcessibleDatabaseObject implements IPermissionObject, I
     {
         // handle additional data
         if (isset($data['additionalData'])) {
-            $data['additionalData'] = @\unserialize($data['additionalData']);
+            $data['additionalData'] = @\unserialize($data['additionalData'], ['allowed_classes' => false]);
             if (!\is_array($data['additionalData'])) {
                 $data['additionalData'] = [];
             }

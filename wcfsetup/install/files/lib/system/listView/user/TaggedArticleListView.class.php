@@ -46,7 +46,8 @@ class TaggedArticleListView extends ArticleListView
     {
         return parent::isAccessible()
             && \MODULE_TAGGING
-            && WCF::getSession()->getPermission('user.tag.canViewTag');
+            && WCF::getSession()->getPermission('user.tag.canViewTag')
+            && \count($this->tagIDs) <= \SEARCH_MAX_COMBINED_TAGS;
     }
 
     #[\Override]

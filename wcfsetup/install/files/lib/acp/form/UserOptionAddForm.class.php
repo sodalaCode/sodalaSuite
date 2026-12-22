@@ -25,6 +25,7 @@ use wcf\system\form\builder\field\TextFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\builder\IFormDocument;
+use wcf\system\html\HtmlDescriptionFilter;
 use wcf\system\language\I18nHandler;
 use wcf\system\option\user\DateUserOptionOutput;
 use wcf\system\option\user\IUserOptionOutput;
@@ -157,11 +158,11 @@ class UserOptionAddForm extends AbstractFormBuilderForm
                         ->options(function () {
                             $options = [];
                             foreach ($this->availableCategories as $category) {
-                                $options[$category->categoryName] = $category->getTitle();
+                                $options[$category->categoryName] = StringUtil::encodeHTML($category->getTitle());
                             }
 
                             return $options;
-                        }),
+                        }, labelLanguageItems: false),
                     IntegerFormField::create('showOrder')
                         ->label('wcf.form.field.showOrder')
                         ->value(0)
@@ -384,6 +385,8 @@ class UserOptionAddForm extends AbstractFormBuilderForm
         $userOption = $this->objectAction->getReturnValues()['returnValues'];
         \assert($userOption instanceof UserOption);
 
+        $this->filterDescription();
+
         I18nHandler::getInstance()->save(
             'optionName',
             'wcf.user.option.option' . $userOption->optionID,
@@ -400,5 +403,23 @@ class UserOptionAddForm extends AbstractFormBuilderForm
         ]);
 
         parent::saved();
+    }
+
+    /**
+     * Filters the description, because it is a phrase that may contain HTML.
+     */
+    protected function filterDescription(): void
+    {
+        $i18nHandler = I18nHandler::getInstance();
+        $values = \array_map(
+            HtmlDescriptionFilter::filter(...),
+            $i18nHandler->getValues('optionDescription')
+        );
+
+        if ($i18nHandler->isPlainValue('optionDescription')) {
+            $i18nHandler->setValue('optionDescription', \reset($values));
+        } else {
+            $i18nHandler->setValues('optionDescription', $values);
+        }
     }
 }

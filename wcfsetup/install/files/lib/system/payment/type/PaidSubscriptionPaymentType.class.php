@@ -9,6 +9,7 @@ use wcf\data\paid\subscription\user\PaidSubscriptionUser;
 use wcf\data\paid\subscription\user\PaidSubscriptionUserAction;
 use wcf\data\user\User;
 use wcf\system\exception\SystemException;
+use wcf\system\WCF;
 
 /**
  * IPaymentType implementation for paid subscriptions.
@@ -66,11 +67,26 @@ class PaidSubscriptionPaymentType extends AbstractPaymentType
                 throw new SystemException('transaction already processed');
             }
 
+            if ($status == 'reversed' || $status == 'canceled_reversal') {
+                $this->validateParentTransaction(
+                    $paymentMethodObjectTypeID,
+                    $user,
+                    $subscription,
+                    $transactionDetails
+                );
+            }
+
             $logMessage = '';
             if ($status == 'completed') {
                 // validate payment amount
                 if ($amount != $subscription->cost || $currency != $subscription->currency) {
                     throw new SystemException('invalid payment amount');
+                }
+
+                // The token is controlled by the client, subscriptions that are no longer
+                // offered can only be renewed by their existing subscribers.
+                if ($subscription->isDisabled && $userSubscription === null) {
+                    throw new SystemException('subscription is disabled');
                 }
 
                 // active/extend subscription
@@ -124,9 +140,9 @@ class PaidSubscriptionPaymentType extends AbstractPaymentType
             // log failure
             $action = new PaidSubscriptionTransactionLogAction([], 'create', [
                 'data' => [
-                    'subscriptionUserID' => $userSubscription !== null ? $userSubscription->subscriptionUserID : null,
-                    'userID' => $user !== null ? $user->userID : null,
-                    'subscriptionID' => $subscription !== null ? $subscription->subscriptionID : null,
+                    'subscriptionUserID' => $userSubscription?->subscriptionUserID,
+                    'userID' => $user?->userID ?: null,
+                    'subscriptionID' => $subscription?->subscriptionID ?: null,
                     'paymentMethodObjectTypeID' => $paymentMethodObjectTypeID,
                     'logTime' => TIME_NOW,
                     'transactionID' => $transactionID,
@@ -136,6 +152,45 @@ class PaidSubscriptionPaymentType extends AbstractPaymentType
             ]);
             $action->executeAction();
             throw $e;
+        }
+    }
+
+    /**
+     * The token is controlled by the client, the reversal of a payment that has never been
+     * accepted must not affect the subscription of the user.
+     *
+     * @param int $paymentMethodObjectTypeID
+     * @param mixed[] $transactionDetails
+     * @throws SystemException
+     */
+    private function validateParentTransaction(
+        $paymentMethodObjectTypeID,
+        User $user,
+        PaidSubscription $subscription,
+        array $transactionDetails
+    ): void {
+        // PayPal always provides the id of the original payment, other payment methods do not.
+        if (!isset($transactionDetails['parent_txn_id'])) {
+            return;
+        }
+
+        $sql = "SELECT  COUNT(*)
+                FROM    wcf1_paid_subscription_transaction_log
+                WHERE   paymentMethodObjectTypeID = ?
+                    AND transactionID = ?
+                    AND userID = ?
+                    AND subscriptionID = ?
+                    AND logMessage = ?";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([
+            $paymentMethodObjectTypeID,
+            $transactionDetails['parent_txn_id'],
+            $user->userID,
+            $subscription->subscriptionID,
+            'payment completed',
+        ]);
+        if (!$statement->fetchSingleColumn()) {
+            throw new SystemException('unknown parent transaction');
         }
     }
 }

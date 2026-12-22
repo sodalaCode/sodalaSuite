@@ -22,7 +22,7 @@
 		{foreach from=$optionTree[0][categories] item=category}
 			<section class="section">
 				<header class="sectionHeader">
-					<h2 class="sectionTitle">{lang}wcf.user.option.category.{$category[object]->categoryName}{/lang}</h2>
+					<h2 class="sectionTitle">{'wcf.user.option.category.'|concat:$category[object]->categoryName|phrase}</h2>
 					{hascontent}<p class="sectionDescription">{content}{lang __optional=true}wcf.user.option.category.{$category[object]->categoryName}.description{/lang}{/content}</p>{/hascontent}
 				</header>
 				{include file='userOptionFieldList' options=$category[options] langPrefix='wcf.user.option.' isSearchMode=true}
