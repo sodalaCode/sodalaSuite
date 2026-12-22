@@ -876,8 +876,8 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
     {
         // localize package information
         $sql = "REPLACE INTO    wcf1_language_item
-                                (languageID, languageItem, languageItemValue, languageCategoryID, packageID)
-                VALUES          (?, ?, ?, ?, ?)";
+                                (languageID, languageItem, languageItemValue, languageItemOriginIsSystem, languageCategoryID, packageID)
+                VALUES          (?, ?, ?, 0, ?, ?)";
         $statement = WCF::getDB()->prepare($sql);
 
         // get language list

@@ -29,8 +29,21 @@ class JslangPrefilterTemplatePlugin implements IPrefilterTemplatePlugin
 
         return \preg_replace_callback(
             "~{$ldq}jslang{$rdq}([\\w\\.]+){$ldq}/jslang{$rdq}~",
-            static function ($match) {
+            static function ($match) use ($compiler) {
                 $value = WCF::getLanguage()->get($match[1]);
+                if (
+                    \str_contains($value, $compiler->getLeftDelimiter())
+                    && !\str_starts_with($match[1], 'wcf.global.')
+                    && !WCF::getLanguage()->isDynamicItem($match[1])
+                ) {
+                    // see `LangPrefilterTemplatePlugin`
+                    return \str_replace(
+                        $compiler->getLeftDelimiter() . 'jslang' . $compiler->getRightDelimiter(),
+                        $compiler->getLeftDelimiter() . 'jslang __literal=true' . $compiler->getRightDelimiter(),
+                        $match[0]
+                    );
+                }
+
                 if (\strpos($value, '{') !== false) {
                     $variableName = '__jslang_capture_' . \substr(StringUtil::getRandomID(), 0, 8);
                     $value = "{capture assign='" . $variableName . "'}" . $value . "{/capture}{@$" . $variableName . "|encodeJS}";

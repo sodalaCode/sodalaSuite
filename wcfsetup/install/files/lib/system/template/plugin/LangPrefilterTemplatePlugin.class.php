@@ -31,8 +31,24 @@ class LangPrefilterTemplatePlugin implements IPrefilterTemplatePlugin
 
         return \preg_replace_callback(
             "~{$ldq}lang{$rdq}([\\w\\.]+){$ldq}/lang{$rdq}~",
-            static function ($match) {
-                return WCF::getLanguage()->get($match[1]);
+            static function ($match) use ($compiler) {
+                $value = WCF::getLanguage()->get($match[1]);
+
+                // The value becomes a part of the template and is compiled with it. This must
+                // not happen for phrases that are not eligible for template scripting.
+                if (
+                    \str_contains($value, $compiler->getLeftDelimiter())
+                    && !\str_starts_with($match[1], 'wcf.global.')
+                    && !WCF::getLanguage()->isDynamicItem($match[1])
+                ) {
+                    return \str_replace(
+                        $compiler->getLeftDelimiter() . 'lang' . $compiler->getRightDelimiter(),
+                        $compiler->getLeftDelimiter() . 'lang __literal=true' . $compiler->getRightDelimiter(),
+                        $match[0]
+                    );
+                }
+
+                return $value;
             },
             $sourceContent
         );

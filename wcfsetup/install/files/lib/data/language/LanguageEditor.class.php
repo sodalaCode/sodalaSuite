@@ -75,12 +75,13 @@ class LanguageEditor extends DatabaseObjectEditor implements IEditableCachedObje
 
         // get language items
         $sql = "SELECT  languageItem, languageItemValue, languageCustomItemValue,
-                        languageUseCustomValue, languageCategoryID
+                        languageUseCustomValue, languageItemOriginIsSystem,
+                        isCustomLanguageItem, languageCategoryID
                 FROM    wcf1_language_item
                 " . $conditions;
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute($conditions->getParameters());
-        $items = [];
+        $items = $staticItems = [];
         while ($row = $statement->fetchArray()) {
             $languageCategoryID = $row['languageCategoryID'];
             if (!isset($items[$languageCategoryID])) {
@@ -88,6 +89,17 @@ class LanguageEditor extends DatabaseObjectEditor implements IEditableCachedObje
             }
 
             $items[$languageCategoryID][$row['languageItem']] = $row['languageUseCustomValue'] ? $row['languageCustomItemValue'] : $row['languageItemValue'];
+
+            // Phrases that contain the localized value of an object, such as the
+            // title of a label, were entered by users who might not be permitted
+            // to manage phrases. Any template scripting must not be evaluated.
+            if (
+                !$row['languageItemOriginIsSystem']
+                && !$row['isCustomLanguageItem']
+                && !$row['languageUseCustomValue']
+            ) {
+                $staticItems[$languageCategoryID][$row['languageItem']] = true;
+            }
         }
 
         foreach ($items as $languageCategoryID => $languageItems) {
@@ -110,7 +122,11 @@ class LanguageEditor extends DatabaseObjectEditor implements IEditableCachedObje
                 $writer->write("\$this->items[" . \var_export((string)$languageItem, true) . "] = " . \var_export($languageItemValue, true) . ";\n");
 
                 // compile dynamic language variables
-                if ($category->languageCategory != 'wcf.global' && \strpos($languageItemValue, '{') !== false) {
+                if (
+                    $category->languageCategory != 'wcf.global'
+                    && !isset($staticItems[$languageCategoryID][$languageItem])
+                    && \strpos($languageItemValue, '{') !== false
+                ) {
                     try {
                         $output = LanguageFactory::getInstance()->getScriptingCompiler()->compileString(
                             $languageItem,
@@ -875,8 +891,8 @@ class LanguageEditor extends DatabaseObjectEditor implements IEditableCachedObje
     public function copy(Language $destination)
     {
         $sql = "INSERT INTO wcf1_language_item
-                            (languageID, languageItem, languageItemValue, languageItemOriginIsSystem, languageCategoryID, packageID)
-                SELECT      ?, languageItem, languageItemValue, languageItemOriginIsSystem, languageCategoryID, packageID
+                            (languageID, languageItem, languageItemValue, languageItemOriginIsSystem, languageCategoryID, packageID, isCustomLanguageItem)
+                SELECT      ?, languageItem, languageItemValue, languageItemOriginIsSystem, languageCategoryID, packageID, isCustomLanguageItem
                 FROM        wcf1_language_item
                 WHERE       languageID = ?";
         $statement = WCF::getDB()->prepare($sql);

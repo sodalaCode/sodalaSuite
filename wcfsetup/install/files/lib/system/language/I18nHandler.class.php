@@ -303,12 +303,16 @@ final class I18nHandler extends SingletonFactory
         $conditions->add("languageID IN (?)", [$languageIDs]);
         $conditions->add("languageItem = ?", [$languageVariable]);
 
-        $sql = "SELECT  languageItemID, languageID
+        $sql = "SELECT  languageItemID, languageID, languageItemValue
                 FROM    wcf1_language_item
                 {$conditions}";
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute($conditions->getParameters());
-        $languageItemIDs = $statement->fetchMap('languageID', 'languageItemID');
+        $languageItemIDs = $languageItemValues = [];
+        while ($row = $statement->fetchArray()) {
+            $languageItemIDs[$row['languageID']] = $row['languageItemID'];
+            $languageItemValues[$row['languageID']] = $row['languageItemValue'];
+        }
 
         $insertLanguageIDs = $updateLanguageIDs = [];
         foreach ($languageIDs as $languageID) {
@@ -361,6 +365,12 @@ final class I18nHandler extends SingletonFactory
                     $value = $this->i18nValues[$elementID][$languageID];
                 } else {
                     $value = $this->plainValues[$elementID];
+                }
+
+                // Unchanged phrases that were delivered by a package must keep their origin,
+                // because it decides if template scripting is evaluated.
+                if ($value === $languageItemValues[$languageID]) {
+                    continue;
                 }
 
                 $statement->execute([
