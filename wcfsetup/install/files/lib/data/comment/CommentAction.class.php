@@ -934,6 +934,7 @@ class CommentAction extends AbstractDatabaseObjectAction implements IMessageInli
         // The object type determines which comment manager checks the permissions,
         // therefore it must never be taken from the request.
         $objectType = $this->validateObjectType(
+            // @phpstan-ignore nullCoalesce.property
             ($this->comment ?? $this->response->getComment())->objectTypeID
         );
 

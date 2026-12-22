@@ -75,6 +75,7 @@ class UserContentRevertChangesForm extends AbstractForm
         if (empty($this->users)) {
             throw new IllegalLinkException();
         }
+        /** @var User $user */
         foreach ($this->users as $user) {
             if (!UserGroup::isAccessibleGroup($user->getGroupIDs())) {
                 throw new PermissionDeniedException();
