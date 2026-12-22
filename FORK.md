@@ -53,6 +53,18 @@ These restrictions are intentional, but they may require changes to plugins or t
 - **Contact form:** Registered users cannot change their name and their email address.
 - **Push notifications:** Only the services of the browser vendors are accepted.
 - **Paid subscriptions:** Groups with administrative permissions are not assigned.
+- **User names:** Invisible characters are not permitted. The names of guests have to follow the rules
+  for registrations. Existing accounts are not affected.
+- **Forms:** Submissions from other websites are rejected. A website that is served without HTTPS must
+  not send the header `Referrer-Policy: no-referrer`.
+- **Generic updates of categories and cronjobs with JavaScript:** Only the columns that are part of the
+  form are accepted.
+- **Search for users:** It requires the permission to view the list of members and ignores the fields of
+  protected profiles.
+- **Search suggestions:** A keyword is suggested after it has been searched for five times.
+- **Moderation:** Reports about content that is not accessible are not visible to moderators.
+- **Images:** Metadata of JPEG and PNG files is removed without the extension Imagick, too.
+- **Messages:** The size is limited to 1 MiB including the markup.
 - **Lost passwords:** Links that have been sent before the update are invalid.
 
 ## Development
