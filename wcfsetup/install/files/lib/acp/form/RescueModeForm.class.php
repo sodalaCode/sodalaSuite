@@ -7,6 +7,7 @@ use wcf\data\application\Application;
 use wcf\data\application\ApplicationAction;
 use wcf\data\application\ApplicationEditor;
 use wcf\data\application\ApplicationList;
+use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\user\authentication\failure\UserAuthenticationFailure;
 use wcf\data\user\authentication\failure\UserAuthenticationFailureAction;
 use wcf\data\user\User;
@@ -15,10 +16,13 @@ use wcf\system\application\ApplicationHandler;
 use wcf\system\exception\NamedUserException;
 use wcf\system\exception\UserInputException;
 use wcf\system\flood\FloodControl;
+use wcf\system\form\builder\Psr15DialogForm;
 use wcf\system\Regex;
 use wcf\system\request\RouteHandler;
 use wcf\system\user\authentication\EmailUserAuthentication;
 use wcf\system\user\authentication\UserAuthenticationFactory;
+use wcf\system\user\multifactor\BackupMultifactorMethod;
+use wcf\system\user\multifactor\Setup;
 use wcf\system\WCF;
 use wcf\system\WCFACP;
 use wcf\util\FileUtil;
@@ -45,6 +49,11 @@ final class RescueModeForm extends AbstractForm
      * @var array<int, string>
      */
     public $applicationValues = [];
+
+    /**
+     * Backup code, only required if the user has enabled the multi-factor authentication.
+     */
+    public string $multifactorCode = '';
 
     /**
      * login password
@@ -159,6 +168,9 @@ final class RescueModeForm extends AbstractForm
         if (isset($_POST['password'])) {
             $this->password = $_POST['password'];
         }
+        if (isset($_POST['multifactorCode'])) {
+            $this->multifactorCode = StringUtil::trim($_POST['multifactorCode']);
+        }
         if (isset($_POST['domainName'])) {
             $this->domainName = StringUtil::trim($_POST['domainName']);
         }
@@ -208,6 +220,55 @@ final class RescueModeForm extends AbstractForm
         if (ENABLE_ENTERPRISE_MODE && !WCF::getUser()->hasOwnerAccess()) {
             throw new UserInputException('username', 'notAuthorized');
         }
+
+        // The middlewares have been executed for a guest, see `CheckUserBan`.
+        if ($this->user->banned && !$this->user->hasOwnerAccess()) {
+            throw new UserInputException('username', 'notAuthorized');
+        }
+    }
+
+    /**
+     * The rescue mode is available through every domain that is not the configured one and must
+     * not be a way around the second factor. Backup codes exist for every user with an active
+     * multi-factor authentication and work without sending an email.
+     */
+    private function validateMultifactor(): void
+    {
+        if (!$this->user->multifactorActive) {
+            return;
+        }
+
+        if ($this->multifactorCode === '') {
+            throw new UserInputException('multifactorCode');
+        }
+
+        $method = ObjectTypeCache::getInstance()->getObjectTypeByName(
+            'com.woltlab.wcf.multifactor',
+            'com.woltlab.wcf.multifactor.backup'
+        );
+        $setup = Setup::find($method, $this->user);
+        if ($setup === null) {
+            throw new UserInputException('multifactorCode', 'invalidCode');
+        }
+
+        $processor = $method->getProcessor();
+        \assert($processor instanceof BackupMultifactorMethod);
+
+        $form = new Psr15DialogForm('rescueMode', '');
+        $processor->createAuthenticationForm($form, $setup);
+        $form->build();
+        $form->requestData([
+            $form->getFormField('code')->getPrefixedId() => $this->multifactorCode,
+        ]);
+        $form->readValues();
+        $form->validate();
+        if ($form->hasValidationErrors()) {
+            throw new UserInputException('multifactorCode', 'invalidCode');
+        }
+
+        WCF::getDB()->beginTransaction();
+        $processor->processAuthenticationForm($form, $setup->lock());
+        WCF::getDB()->commitTransaction();
     }
 
     private function validateDomainName(): void
@@ -258,7 +319,11 @@ final class RescueModeForm extends AbstractForm
     {
         parent::submit();
 
-        if ($this->errorField == 'username' || $this->errorField == 'password') {
+        if (
+            $this->errorField == 'username'
+            || $this->errorField == 'password'
+            || ($this->errorField == 'multifactorCode' && $this->errorType != 'empty')
+        ) {
             FloodControl::getInstance()->registerGuestContent(
                 'com.woltlab.wcf.rescueMode',
                 UserUtil::getIpAddress()
@@ -277,7 +342,7 @@ final class RescueModeForm extends AbstractForm
                         'time' => TIME_NOW,
                         'ipAddress' => UserUtil::getIpAddress(),
                         'userAgent' => UserUtil::getUserAgent(),
-                        'validationError' => 'invalid' . \ucfirst($this->errorField),
+                        'validationError' => $this->errorField == 'username' ? 'invalidUsername' : 'invalidPassword',
                     ],
                 ]);
                 $action->executeAction();
@@ -312,6 +377,9 @@ final class RescueModeForm extends AbstractForm
         $this->validateUser();
         $this->validateDomainName();
         $this->validateApplications();
+
+        // This must be the last step, because it invalidates the backup code.
+        $this->validateMultifactor();
     }
 
     /**
