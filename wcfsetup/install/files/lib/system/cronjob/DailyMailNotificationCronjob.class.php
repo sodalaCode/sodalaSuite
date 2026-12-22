@@ -18,6 +18,7 @@ use wcf\system\email\mime\MimePartFacade;
 use wcf\system\email\mime\RecipientAwareTextMimePart;
 use wcf\system\email\UserMailbox;
 use wcf\system\request\LinkHandler;
+use wcf\system\user\notification\event\IRecipientAwareUserNotificationEvent;
 use wcf\system\user\notification\event\IUserNotificationEvent;
 use wcf\system\user\notification\UserNotificationHandler;
 use wcf\system\WCF;
@@ -190,6 +191,16 @@ class DailyMailNotificationCronjob extends AbstractCronjob
                 );
                 $class->setLanguage($user->getLanguage());
 
+                if ($class instanceof IRecipientAwareUserNotificationEvent) {
+                    $class->setRecipient($user);
+
+                    // The object may have been removed since the notification has been created
+                    // or the recipient may have lost the access to it.
+                    if (!$class->checkAccess()) {
+                        return null;
+                    }
+                }
+
                 if (isset($authorToNotification[$notification->notificationID])) {
                     $eventAuthors = [];
                     foreach ($authorToNotification[$notification->notificationID] as $userID) {
@@ -224,6 +235,11 @@ class DailyMailNotificationCronjob extends AbstractCronjob
                     ];
                 }
             }, $notificationIDs);
+
+            $notifications = \array_filter($notifications);
+            if ($notifications === []) {
+                continue;
+            }
 
             // generate token if not present
             if (!$user->notificationMailToken) {
