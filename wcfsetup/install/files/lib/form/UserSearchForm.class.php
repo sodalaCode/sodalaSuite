@@ -4,6 +4,8 @@ namespace wcf\form;
 
 use wcf\acp\form\UserOptionListForm;
 use wcf\data\search\SearchEditor;
+use wcf\data\user\User;
+use wcf\data\user\UserProfile;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\exception\UserInputException;
 use wcf\system\option\ISearchableUserOption;
@@ -29,6 +31,11 @@ class UserSearchForm extends UserOptionListForm
      * @inheritDoc
      */
     public $neededModules = ['MODULE_MEMBERS_LIST'];
+
+    /**
+     * @inheritDoc
+     */
+    public $neededPermissions = ['user.profile.canViewMembersList'];
 
     /**
      * username
@@ -183,7 +190,11 @@ class UserSearchForm extends UserOptionListForm
         $this->buildStaticConditions();
 
         // dynamic fields
+        $staticConditions = $this->conditions->__toString();
         $this->buildDynamicConditions();
+        if ($this->conditions->__toString() !== $staticConditions) {
+            $this->buildProfileAccessCondition();
+        }
 
         // if no conditions exists, no need to send query
         if (!$this->conditions->__toString()) {
@@ -199,6 +210,49 @@ class UserSearchForm extends UserOptionListForm
         $statement = WCF::getDB()->prepare($sql, $this->maxResults);
         $statement->execute($this->conditions->getParameters());
         $this->matches = $statement->fetchAll(\PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * Excludes users whose profile is not accessible by the current user, the search
+     * would otherwise reveal the values of their profile fields.
+     *
+     * @see UserProfile::isProtected()
+     * @since 6.2
+     */
+    private function buildProfileAccessCondition(): void
+    {
+        if (WCF::getSession()->getPermission('admin.general.canViewPrivateUserOptions')) {
+            return;
+        }
+
+        $canViewProfile = 'COALESCE(option_value.userOption' . User::getUserOptionID('canViewProfile') . ', 0)';
+        $userID = WCF::getUser()->userID;
+        if (!$userID) {
+            $this->conditions->add("{$canViewProfile} = ?", [UserProfile::ACCESS_EVERYONE]);
+
+            return;
+        }
+
+        $this->conditions->add(
+            "(
+                user_table.userID = ?
+                OR {$canViewProfile} IN (?)
+                OR (
+                    {$canViewProfile} = ?
+                    AND user_table.userID IN (
+                        SELECT  userID
+                        FROM    wcf1_user_follow
+                        WHERE   followUserID = ?
+                    )
+                )
+            )",
+            [
+                $userID,
+                [UserProfile::ACCESS_EVERYONE, UserProfile::ACCESS_REGISTERED],
+                UserProfile::ACCESS_FOLLOWING,
+                $userID,
+            ]
+        );
     }
 
     /**
