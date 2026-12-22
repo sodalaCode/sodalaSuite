@@ -99,6 +99,11 @@ final class SessionHandler extends SingletonFactory
 
     private string $xsrfToken;
 
+    /**
+     * true once the token of the request has been discarded
+     */
+    private bool $xsrfTokenDiscarded = false;
+
     private const GUEST_SESSION_LIFETIME = 2 * 3600;
 
     private const USER_SESSION_LIFETIME = 60 * 86400;
@@ -307,7 +312,7 @@ final class SessionHandler extends SingletonFactory
     /**
      * @deprecated 5.4 - Sessions are managed automatically. Use loadFromCookie().
      */
-    public function load(string $sessionEditorClassName, string $sessionID): void
+    public function load(string $sessionEditorClassName, #[\SensitiveParameter] string $sessionID): void
     {
         $hasSession = false;
         if (!empty($sessionID)) {
@@ -406,7 +411,7 @@ final class SessionHandler extends SingletonFactory
     private function initSecurityToken(): void
     {
         $xsrfToken = '';
-        if (!empty($_COOKIE['XSRF-TOKEN'])) {
+        if (!$this->xsrfTokenDiscarded && !empty($_COOKIE['XSRF-TOKEN'])) {
             // We intentionally do not extract the signed value and instead just verify the correctness.
             //
             // The reason is that common JavaScript frameworks can use the contents of the `XSRF-TOKEN` cookie as-is,
@@ -451,6 +456,17 @@ final class SessionHandler extends SingletonFactory
         }
 
         $this->xsrfToken = $xsrfToken;
+    }
+
+    /**
+     * Discards the current token and sends a new one to the client.
+     */
+    private function renewSecurityToken(): void
+    {
+        unset($this->xsrfToken);
+        $this->xsrfTokenDiscarded = true;
+
+        $this->initSecurityToken();
     }
 
     /**
@@ -584,7 +600,7 @@ final class SessionHandler extends SingletonFactory
      * Tries to read existing session identified by the given session id. Returns whether
      * a session could be found.
      */
-    private function getExistingSession(string $sessionID): bool
+    private function getExistingSession(#[\SensitiveParameter] string $sessionID): bool
     {
         $sql = "SELECT  *
                 FROM    wcf1_user_session
@@ -1025,6 +1041,9 @@ final class SessionHandler extends SingletonFactory
 
         // If the target user is a registered user ...
         if ($user->userID) {
+            // ... we renew the XSRF token, a token known before the login must not remain valid ...
+            $this->renewSecurityToken();
+
             // ... we create a new session with a new session ID ...
             $this->create();
 

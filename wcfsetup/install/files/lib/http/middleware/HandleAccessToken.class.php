@@ -38,7 +38,7 @@ final class HandleAccessToken implements MiddlewareInterface
         return $handler->handle($request);
     }
 
-    private function handleAccessToken(string $accessToken): bool
+    private function handleAccessToken(#[\SensitiveParameter] string $accessToken): bool
     {
         if (!$accessToken) {
             return true;
@@ -74,7 +74,7 @@ final class HandleAccessToken implements MiddlewareInterface
         return $this->hasAttribute($parentClass);
     }
 
-    private function checkAccessToken(string $accessToken): bool
+    private function checkAccessToken(#[\SensitiveParameter] string $accessToken): bool
     {
         if (!\preg_match('~^(?P<userID>\d{1,10})-(?P<token>[a-f0-9]{40})$~', $accessToken, $matches)) {
             return false;
