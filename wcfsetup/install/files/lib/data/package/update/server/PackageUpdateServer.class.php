@@ -57,7 +57,7 @@ class PackageUpdateServer extends DatabaseObject implements ITitledObject
     protected function handleData($data)
     {
         if (!empty($data['metaData'])) {
-            $metaData = @\unserialize($data['metaData']);
+            $metaData = @\unserialize($data['metaData'], ['allowed_classes' => false]);
             if (\is_array($metaData)) {
                 $this->metaData = $metaData;
             }

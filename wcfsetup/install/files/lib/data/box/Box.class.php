@@ -173,7 +173,7 @@ class Box extends DatabaseObject
 
         // handle condition data
         if (isset($data['additionalData'])) {
-            $this->data['additionalData'] = @\unserialize($data['additionalData'] ?: '');
+            $this->data['additionalData'] = @\unserialize($data['additionalData'] ?: '', ['allowed_classes' => false]);
 
             if (!\is_array($this->data['additionalData'])) {
                 $this->data['additionalData'] = [];

@@ -195,6 +195,7 @@ class CategoryAction extends AbstractDatabaseObjectAction implements
             throw new PermissionDeniedException();
         }
 
+        $this->validateAdditionalData();
         $this->validateDescriptionUseHtml($objectType->getProcessor());
     }
 
@@ -232,6 +233,8 @@ class CategoryAction extends AbstractDatabaseObjectAction implements
                 throw new UserInputException('objectIDs');
             }
         }
+
+        $this->validateAdditionalData();
 
         foreach ($this->getObjects() as $categoryEditor) {
             if (!$categoryEditor->getProcessor()->canEditCategory()) {
@@ -319,6 +322,16 @@ class CategoryAction extends AbstractDatabaseObjectAction implements
         }
 
         $this->validateAcyclicStructure($newParentCategoryIDs, 'structure');
+    }
+
+    /**
+     * Rejects the serialized additional data, it must never be provided by a request.
+     */
+    private function validateAdditionalData(): void
+    {
+        if (isset($this->parameters['data']['additionalData'])) {
+            throw new UserInputException('additionalData');
+        }
     }
 
     /**

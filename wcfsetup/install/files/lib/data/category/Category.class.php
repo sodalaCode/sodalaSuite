@@ -264,7 +264,7 @@ class Category extends ProcessibleDatabaseObject implements IPermissionObject, I
     {
         // handle additional data
         if (isset($data['additionalData'])) {
-            $data['additionalData'] = @\unserialize($data['additionalData']);
+            $data['additionalData'] = @\unserialize($data['additionalData'], ['allowed_classes' => false]);
             if (!\is_array($data['additionalData'])) {
                 $data['additionalData'] = [];
             }
