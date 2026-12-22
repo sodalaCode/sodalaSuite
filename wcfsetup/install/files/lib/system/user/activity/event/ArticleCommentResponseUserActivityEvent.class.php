@@ -62,7 +62,7 @@ class ArticleCommentResponseUserActivityEvent extends SingletonFactory implement
                     $article = $articles[$articleContentToArticle[$comment->objectID]];
 
                     // check permissions
-                    if (!$article->canRead()) {
+                    if (!$article->canRead() || !$article->enableComments) {
                         continue;
                     }
                     $event->setIsAccessible();
