@@ -4,6 +4,7 @@ namespace wcf\data\user\authentication\failure;
 
 use wcf\data\DatabaseObject;
 use wcf\system\WCF;
+use wcf\util\IpAddress;
 use wcf\util\UserUtil;
 
 /**
@@ -42,9 +43,20 @@ class UserAuthenticationFailure extends DatabaseObject
      */
     public static function countIPFailures($ipAddress)
     {
+        $condition = "ipAddress = ?";
+        if (
+            \filter_var($ipAddress, \FILTER_VALIDATE_IP) !== false
+            && (new IpAddress($ipAddress))->asV4() === null
+        ) {
+            // Clients are able to choose any address from their own /64 network, only the network
+            // identifies them. This matches the behavior of `FloodControl`. IPv4-mapped addresses
+            // must be excluded, because all of them belong to the same network.
+            $condition = "ipAddress NOT LIKE '::ffff:%' AND LEFT(INET6_ATON(ipAddress), 8) = LEFT(INET6_ATON(?), 8)";
+        }
+
         $sql = "SELECT  COUNT(*)
                 FROM    wcf1_user_authentication_failure
-                WHERE   ipAddress = ?
+                WHERE   {$condition}
                     AND time > ?";
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute([$ipAddress, TIME_NOW - USER_AUTHENTICATION_FAILURE_TIMEOUT]);
