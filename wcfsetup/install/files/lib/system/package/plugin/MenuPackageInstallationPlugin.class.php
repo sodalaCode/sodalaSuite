@@ -29,6 +29,7 @@ use wcf\system\form\builder\field\validation\FormFieldValidatorUtil;
 use wcf\system\form\builder\IFormDocument;
 use wcf\system\language\LanguageFactory;
 use wcf\system\WCF;
+use wcf\util\StringUtil;
 
 /**
  * Installs, updates and deletes menus.
@@ -411,7 +412,7 @@ class MenuPackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin
                     foreach ($pageNodeList as $pageNode) {
                         $nestedOptions[] = [
                             'depth' => $pageNode->getDepth() - 1,
-                            'label' => $pageNode->name,
+                            'label' => StringUtil::encodeHTML($pageNode->name),
                             'value' => $pageNode->identifier,
                         ];
                     }

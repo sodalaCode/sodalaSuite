@@ -123,7 +123,7 @@ final class UserTrophyGridView extends AbstractGridView
         foreach (TrophyCategoryCache::getInstance()->getCategories() as $category) {
             $options['category_' . $category->categoryID] = [
                 "value" => 'category_' . $category->categoryID,
-                "label" => $category->getTitle(),
+                "label" => StringUtil::encodeHTML($category->getTitle()),
                 "depth" => 0,
                 "isSelectable" => false,
             ];
@@ -131,7 +131,7 @@ final class UserTrophyGridView extends AbstractGridView
             foreach ($category->getTrophies() as $trophy) {
                 $options[$trophy->trophyID] = [
                     "value" => $trophy->trophyID,
-                    "label" => $trophy->getTitle(),
+                    "label" => StringUtil::encodeHTML($trophy->getTitle()),
                     "depth" => 1,
                     "isSelectable" => true,
                 ];
@@ -150,7 +150,7 @@ final class UserTrophyGridView extends AbstractGridView
             #[\Override]
             public function renderValue(string $value): string
             {
-                return TrophyCache::getInstance()->getTrophyByID(\intval($value))->getTitle();
+                return TrophyCache::getInstance()->getTrophyByID(\intval($value))?->getTitle() ?? '';
             }
         };
     }

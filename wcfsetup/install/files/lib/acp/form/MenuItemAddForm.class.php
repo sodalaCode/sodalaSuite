@@ -28,6 +28,7 @@ use wcf\system\form\builder\IFormDocument;
 use wcf\system\page\handler\ILookupPageHandler;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
+use wcf\util\StringUtil;
 
 /**
  * Shows the menu item add form.
@@ -113,7 +114,7 @@ class MenuItemAddForm extends AbstractFormBuilderForm
 
             $pageOptions[] = [
                 'depth' => $page->getDepth() - 1,
-                'label' => $page->name,
+                'label' => StringUtil::encodeHTML($page->name),
                 'isSelectable' => $isSelectable,
                 'value' => $page->pageID,
             ];
@@ -132,7 +133,7 @@ class MenuItemAddForm extends AbstractFormBuilderForm
                                 $result[] = [
                                     'depth' => $menuItem->getDepth(),
                                     'isSelectable' => $menuItem->itemID !== $this->formObject?->itemID,
-                                    'label' => $menuItem->getTitle(),
+                                    'label' => StringUtil::encodeHTML($menuItem->getTitle()),
                                     'value' => $menuItem->getObjectID(),
                                 ];
                             }

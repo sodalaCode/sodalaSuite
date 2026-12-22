@@ -5,6 +5,7 @@ namespace wcf\system\view\filter;
 use wcf\data\DatabaseObject;
 use wcf\data\DatabaseObjectList;
 use wcf\system\WCF;
+use wcf\util\StringUtil;
 
 /**
  * Abstract implementation for view filters.
@@ -46,6 +47,23 @@ abstract class AbstractFilter implements IViewFilter
     protected function getDatabaseColumnName(DatabaseObjectList $list): string
     {
         return ($this->databaseColumn ?: $list->getDatabaseTableAlias() . '.' . $this->id);
+    }
+
+    /**
+     * Encodes labels for the use in a selection form field which outputs plain strings
+     * as HTML. The labels of objects are encoded by the form field itself and language
+     * items are not affected by the encoding.
+     *
+     * @param array<string|int, mixed> $options
+     * @return array<string|int, mixed>
+     * @since 6.2
+     */
+    protected function encodeOptionLabels(array $options): array
+    {
+        return \array_map(
+            static fn(mixed $label) => \is_string($label) ? StringUtil::encodeHTML($label) : $label,
+            $options
+        );
     }
 
     #[\Override]

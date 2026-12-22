@@ -38,6 +38,7 @@ use wcf\system\form\builder\IFormDocument;
 use wcf\system\Regex;
 use wcf\system\WCF;
 use wcf\util\DirectoryUtil;
+use wcf\util\StringUtil;
 
 /**
  * Installs, updates and deletes object types.
@@ -376,7 +377,7 @@ class ObjectTypePackageInstallationPlugin extends AbstractXMLPackageInstallation
                         foreach ($pageNodeTree->getNodeList() as $pageNode) {
                             $options[] = [
                                 'depth' => $pageNode->getDepth() - 1,
-                                'label' => $pageNode->name,
+                                'label' => StringUtil::encodeHTML($pageNode->name),
                                 'value' => $pageNode->identifier,
                             ];
                         }

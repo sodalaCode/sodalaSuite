@@ -40,7 +40,7 @@
 					<div>{unsafe:$trophy->renderTrophy(64)}</div>
 					
 					<div class="containerHeadline">
-						<h3><a href="{$trophy->getLink()}">{unsafe:$trophy->getTitle()}</a></h3>
+						<h3><a href="{$trophy->getLink()}">{$trophy->getTitle()}</a></h3>
 						{if !$trophy->getDescription()|empty}<p><small>{unsafe:$trophy->getDescription()}</small></p>{/if}
 						<p><small>{lang items=$trophy->awarded}wcf.user.trophy.trophyAwarded{/lang}</small></p>
 					</div>

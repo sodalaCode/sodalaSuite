@@ -157,7 +157,7 @@ class UserOptionAddForm extends AbstractFormBuilderForm
                         ->options(function () {
                             $options = [];
                             foreach ($this->availableCategories as $category) {
-                                $options[$category->categoryName] = $category->getTitle();
+                                $options[$category->categoryName] = StringUtil::encodeHTML($category->getTitle());
                             }
 
                             return $options;

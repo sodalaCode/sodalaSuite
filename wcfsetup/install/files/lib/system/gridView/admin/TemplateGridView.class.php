@@ -33,6 +33,7 @@ use wcf\system\view\filter\SelectFilter;
 use wcf\system\view\filter\TextFilter;
 use wcf\system\view\filter\TimeFilter;
 use wcf\system\WCF;
+use wcf\util\StringUtil;
 
 /**
  * Grid view for the list of templates.
@@ -198,7 +199,7 @@ final class TemplateGridView extends AbstractGridView
                     $options[] = [
                         'depth' => $node->getDepth(),
                         'value' => $node->templateGroupID,
-                        'label' => $node->getTitle()
+                        'label' => StringUtil::encodeHTML($node->getTitle()),
                     ];
                 }
 

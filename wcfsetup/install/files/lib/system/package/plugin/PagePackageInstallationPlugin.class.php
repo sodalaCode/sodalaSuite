@@ -538,7 +538,7 @@ class PagePackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin
                         if (\in_array($pageNode->packageID, $packageIDs)) {
                             $nestedOptions[] = [
                                 'depth' => $pageNode->getDepth() - 1,
-                                'label' => $pageNode->name,
+                                'label' => StringUtil::encodeHTML($pageNode->name),
                                 'value' => $pageNode->identifier,
                             ];
                         }

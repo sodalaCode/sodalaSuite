@@ -608,7 +608,7 @@ class BoxPackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin 
                     foreach ($pageNodeList as $pageNode) {
                         $nestedOptions[] = [
                             'depth' => $pageNode->getDepth() - 1,
-                            'label' => $pageNode->name,
+                            'label' => StringUtil::encodeHTML($pageNode->name),
                             'value' => $pageNode->identifier,
                         ];
                     }

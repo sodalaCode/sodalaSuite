@@ -36,7 +36,7 @@ class SelectFilter extends AbstractFilter
     {
         return SelectFormField::create($this->id)
             ->label($this->languageItem)
-            ->options($this->options, labelLanguageItems: $this->labelLanguageItems);
+            ->options($this->encodeOptionLabels($this->options), labelLanguageItems: $this->labelLanguageItems);
     }
 
     #[\Override]

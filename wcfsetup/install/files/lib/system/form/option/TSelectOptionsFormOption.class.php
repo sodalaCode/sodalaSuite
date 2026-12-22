@@ -5,6 +5,7 @@ namespace wcf\system\form\option;
 use wcf\system\form\builder\field\ISelectionFormField;
 use wcf\system\WCF;
 use wcf\util\JSON;
+use wcf\util\StringUtil;
 
 /**
  * Provides helper methods for form options that use select options.
@@ -35,7 +36,7 @@ trait TSelectOptionsFormOption
                 $value = reset($selectOption['value']);
             }
 
-            $selectOptions[$selectOption['key']] = $value;
+            $selectOptions[$selectOption['key']] = StringUtil::encodeHTML($value);
         }
 
         $formField->options($selectOptions);

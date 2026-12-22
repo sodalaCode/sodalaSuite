@@ -25,6 +25,7 @@ use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
 use wcf\util\HeaderUtil;
 use wcf\util\HtmlString;
+use wcf\util\StringUtil;
 use wcf\util\UserUtil;
 
 /**
@@ -252,7 +253,7 @@ class ContactForm extends AbstractFormBuilderForm
                 'option' . $option->optionID,
                 $option->getConfiguration()
             );
-            $formField->label($option->optionTitle);
+            $formField->label(StringUtil::encodeHTML($option->getTitle()));
             $formField->description($option->optionDescription);
 
             if (!empty($option->getConfiguration()['required'])) {

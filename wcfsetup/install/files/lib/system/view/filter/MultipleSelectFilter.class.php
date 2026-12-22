@@ -36,7 +36,7 @@ class MultipleSelectFilter extends AbstractFilter
     {
         return MultipleSelectionFormField::create($this->id)
             ->label($this->languageItem)
-            ->options($this->options, labelLanguageItems: $this->labelLanguageItems);
+            ->options($this->encodeOptionLabels($this->options), labelLanguageItems: $this->labelLanguageItems);
     }
 
     #[\Override]

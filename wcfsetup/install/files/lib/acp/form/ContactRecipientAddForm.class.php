@@ -10,6 +10,7 @@ use wcf\system\form\builder\field\BooleanFormField;
 use wcf\system\form\builder\field\EmailFormField;
 use wcf\system\form\builder\field\ShowOrderFormField;
 use wcf\system\form\builder\field\TextFormField;
+use wcf\util\StringUtil;
 
 /**
  * Shows the form to create a new contact form recipient.
@@ -87,6 +88,6 @@ class ContactRecipientAddForm extends AbstractFormBuilderForm
         $recipientList->sqlOrderBy = 'showOrder ASC';
         $recipientList->readObjects();
 
-        return \array_map(static fn($recipient) => $recipient->getName(), $recipientList->getObjects());
+        return \array_map(static fn($recipient) => StringUtil::encodeHTML($recipient->getName()), $recipientList->getObjects());
     }
 }
