@@ -434,7 +434,7 @@ class Box extends DatabaseObject
         if ($this->linkPageID) {
             return $this->getLinkPage()->getLink();
         } else {
-            return UrlMetacodeConverter::hasAllowedScheme($this->externalURL) ? $this->externalURL : '';
+            return UrlMetacodeConverter::hasAllowedScheme($this->externalURL) ? $this->externalURL : '#';
         }
     }
 

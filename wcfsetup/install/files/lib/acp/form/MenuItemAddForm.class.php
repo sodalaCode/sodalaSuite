@@ -139,7 +139,7 @@ class MenuItemAddForm extends AbstractFormBuilderForm
                                 ];
                             }
                             return $result;
-                        }, true),
+                        }, true, false),
                     TitleFormField::create()
                         ->i18n()
                         ->required()
@@ -244,7 +244,11 @@ class MenuItemAddForm extends AbstractFormBuilderForm
                         ->addValidator(
                             new FormFieldValidator('scheme', static function (TextFormField $formField) {
                                 foreach ((array)$formField->getValue() as $url) {
-                                    if (!UrlMetacodeConverter::hasAllowedScheme($url)) {
+                                    // The value is resolved if it is the name of a phrase.
+                                    if (
+                                        !UrlMetacodeConverter::hasAllowedScheme($url)
+                                        || !UrlMetacodeConverter::hasAllowedScheme(WCF::getLanguage()->get($url))
+                                    ) {
                                         $formField->addValidationError(new FormFieldValidationError(
                                             'invalid',
                                             'wcf.form.field.url.error.invalid'

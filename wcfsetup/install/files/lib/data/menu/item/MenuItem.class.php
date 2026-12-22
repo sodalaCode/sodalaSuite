@@ -105,7 +105,7 @@ class MenuItem extends DatabaseObject implements ITitledObject
         } else {
             $url = WCF::getLanguage()->get($this->externalURL);
 
-            return UrlMetacodeConverter::hasAllowedScheme($url) ? $url : '';
+            return UrlMetacodeConverter::hasAllowedScheme($url) ? $url : '#';
         }
     }
 
