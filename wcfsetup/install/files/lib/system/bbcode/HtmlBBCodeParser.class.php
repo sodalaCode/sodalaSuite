@@ -349,6 +349,14 @@ class HtmlBBCodeParser extends BBCodeParser
 
                 return $processor->getParsedTag($openingTag, '<!-- META_CODE_INNER_CONTENT -->', $closingTag, $this);
             } else {
+                // The attributes are provided by the user and are embedded into the
+                // attributes of the opening tag. The validation pattern does not
+                // guarantee that the value is safe to be used inside of HTML.
+                $openingTag['attributes'] = \array_map(
+                    static fn ($attribute) => \is_string($attribute) ? StringUtil::encodeHTML($attribute) : $attribute,
+                    $attributes
+                );
+
                 // @phpstan-ignore argument.type, argument.type
                 return parent::buildOpeningTag($openingTag) . '<!-- META_CODE_INNER_CONTENT -->' . parent::buildClosingTag($closingTag);
             }
