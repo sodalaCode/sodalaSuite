@@ -18,11 +18,13 @@ use wcf\util\StringUtil;
 final class DomBBCodeParser extends SingletonFactory
 {
     /**
-     * @var \DOMElement[]
+     * libxml discards elements that are nested too deeply, the tags of any
+     * additional levels are converted into their BBCode representation instead.
      */
-    private array $closingTags = [];
+    private const MAXIMUM_NESTING_DEPTH = 200;
 
     private \DOMDocument $document;
+
     /**
      * @var array{uuid: string, metacodeMarker: \DOMElement, attributeNo: int}[]
      */
@@ -35,7 +37,7 @@ final class DomBBCodeParser extends SingletonFactory
     public static array $codeTagNames = ['kbd', 'pre'];
 
     /**
-     * @var list<\DOMElement|null>
+     * @var list<\DOMElement>
      */
     private array $bbcodesByAppearance = [];
 
@@ -44,7 +46,7 @@ final class DomBBCodeParser extends SingletonFactory
      */
     public function parse(\DOMDocument $document): void
     {
-        $this->closingTags = $this->useTextNodes = $this->bbcodesByAppearance = [];
+        $this->useTextNodes = $this->bbcodesByAppearance = [];
         $this->document = $document;
         foreach ($document->getElementsByTagName('body')->item(0)->childNodes as $node) {
             $this->convertBBCodeToMetacodeMarker($node);
@@ -55,53 +57,50 @@ final class DomBBCodeParser extends SingletonFactory
         //
         // [foo][foo][/foo][/bar] -> <foo2><foo1></foo1></foo2>
         // [foo][foo][/foo] -> [foo]<foo1></foo1>
-        for ($i = 0, $length = \count($this->bbcodesByAppearance); $i < $length; $i++) {
-            $element = $this->bbcodesByAppearance[$i];
-            if ($element === null) {
-                continue;
-            }
-
-            // Ignore any opening tags in this loop, they will be matched with
-            // closing tags and any remainders will eventually be converted into
-            // their source representation.
-            if (!\in_array($element, $this->closingTags, true)) {
-                continue;
-            }
-
+        //
+        // The unmatched opening tags are tracked separately for each bbcode, thus
+        // the closest match is always the one that has been added last.
+        $openingTags = $closingTags = [];
+        foreach ($this->bbcodesByAppearance as $i => $element) {
             $name = $element->getAttribute('data-name');
+
+            // The UUID is only set for opening tags at this point.
+            if ($element->hasAttribute('data-uuid')) {
+                $openingTags[$name][] = $i;
+
+                continue;
+            }
+
             $element->removeAttribute('data-name');
 
-            // Find the first matching opening tag that appeared before this.
-            for ($j = $i - 1; $j >= 0; $j--) {
-                $possibleOpeningTag = $this->bbcodesByAppearance[$j];
-                if ($possibleOpeningTag === null || \in_array($possibleOpeningTag, $this->closingTags, true)) {
-                    continue;
-                }
-
-                if ($possibleOpeningTag->getAttribute('data-name') === $name) {
-                    // Copy the UUID and to pair the tags.
-                    $element->setAttribute('data-uuid', $possibleOpeningTag->getAttribute('data-uuid'));
-
-                    // Set both elements to `null` to remove them from further
-                    // checks.
-                    $this->bbcodesByAppearance[$i] = null;
-                    $this->bbcodesByAppearance[$j] = null;
-
-                    // Important: This targets the outer loop!
-                    continue 2;
-                }
+            if (!empty($openingTags[$name])) {
+                $closingTags[\array_pop($openingTags[$name])] = $element;
             }
-
-            // We did not find any matching opening tag, consider this to be a
-            // stray tag and convert it back into its BBCode representation.
-            $this->insertBBCode($element);
-            $this->bbcodesByAppearance[$i] = null;
         }
 
-        // Any opening tag that has not been matched at this point must be
-        // converted into its BBCode representation.
-        $strayOpeningTags = \array_filter($this->bbcodesByAppearance);
-        foreach ($strayOpeningTags as $element) {
+        // Pair the tags by using the same UUID for both of them.
+        $strayTags = [];
+        $depth = 0;
+        foreach ($this->bbcodesByAppearance as $i => $element) {
+            if (!$element->hasAttribute('data-uuid')) {
+                // We did not find any matching opening tag, consider this to be a
+                // stray tag.
+                $strayTags[] = $element;
+            } elseif ($element->hasAttribute('data-name')) {
+                if (isset($closingTags[$i]) && $depth < self::MAXIMUM_NESTING_DEPTH) {
+                    $closingTags[$i]->setAttribute('data-uuid', $element->getAttribute('data-uuid'));
+                    $depth++;
+                } else {
+                    $strayTags[] = $element;
+                }
+            } else {
+                $depth--;
+            }
+        }
+
+        // Any tag that has not been matched at this point must be converted back
+        // into its BBCode representation.
+        foreach ($strayTags as $element) {
             $this->insertBBCode($element);
         }
 
@@ -180,26 +179,37 @@ final class DomBBCodeParser extends SingletonFactory
         /** @see BBCodeParser::buildTagArray() */
         // build tag pattern
         $validTags = \implode('|', \array_keys(BBCodeCache::getInstance()->getBBCodes()));
-        $pattern = '~\[(?:/(?:' . $validTags . ')|(?:' . $validTags . ')
+        $pattern = '~(\[(?:/(?:' . $validTags . ')|(?:' . $validTags . ')
 			(?:=
 				(?:\'[^\'\\\\]*(?:\\\\.[^\'\\\\]*)*\'|[^,\]]*)
 				(?:,(?:\'[^\'\\\\]*(?:\\\\.[^\'\\\\]*)*\'|[^,\]]*))*
-			)?)\]~ix';
+			)?)\])~ix';
 
-        // get bbcode tags
-        \preg_match_all($pattern, $node->textContent, $matches);
-        foreach ($matches[0] as $bbcodeTag) {
-            $metaCodeMarker = $this->createMetacodeMarker($bbcodeTag);
-            if ($metaCodeMarker === null) {
+        // Get the bbcode tags and the text inbetween, every odd element is a tag.
+        $segments = \preg_split($pattern, $node->textContent, flags: \PREG_SPLIT_DELIM_CAPTURE);
+        if ($segments === false) {
+            return;
+        }
+
+        $text = '';
+        foreach ($segments as $i => $segment) {
+            $metacodeMarker = $i % 2 === 1 ? $this->createMetacodeMarker($segment) : null;
+            if ($metacodeMarker === null) {
+                $text .= $segment;
+
                 continue;
             }
 
-            $bbcodeNode = $node->splitText(\mb_strpos($node->textContent, $bbcodeTag));
-            $node = $bbcodeNode->splitText(\mb_strlen($bbcodeTag));
+            $node->parentNode->insertBefore($this->document->createTextNode($text), $node);
+            $node->parentNode->insertBefore($metacodeMarker, $node);
+            $text = '';
 
-            $bbcodeNode->parentNode->replaceChild($metaCodeMarker, $bbcodeNode);
+            $this->bbcodesByAppearance[] = $metacodeMarker;
+        }
 
-            $this->bbcodesByAppearance[] = $metaCodeMarker;
+        // The existing node holds the text that follows the last tag.
+        if (\count($segments) > 1) {
+            $node->data = $text;
         }
     }
 
@@ -232,9 +242,7 @@ final class DomBBCodeParser extends SingletonFactory
         $metacodeMarker->setAttribute('data-source', \base64_encode($bbcodeTag));
         $metacodeMarker->setAttribute('data-name', $name);
 
-        if ($isClosingTag) {
-            $this->closingTags[] = $metacodeMarker;
-        } else {
+        if (!$isClosingTag) {
             // @phpstan-ignore argument.type
             if (!HtmlBBCodeParser::getInstance()->isValidTag(['name' => $name, 'attributes' => $attributes])) {
                 return null;

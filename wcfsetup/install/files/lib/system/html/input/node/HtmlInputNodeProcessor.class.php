@@ -354,56 +354,51 @@ class HtmlInputNodeProcessor extends AbstractHtmlNodeProcessor
             }
         }
 
-        $appendToPreviousParagraph = static function (\DOMNode $node) {
-            $paragraph = $node;
-            while ($paragraph = $paragraph->previousSibling) {
-                if ($paragraph instanceof \DOMText) {
-                    if (!\str_contains($paragraph->textContent, ' ') && StringUtil::trim($paragraph->textContent) === '') {
-                        continue;
-                    }
-                }
-
-                break;
+        // The paragraph in front of the current node, both may only be separated by
+        // text nodes that consist of whitespace other than spaces.
+        $previousParagraph = null;
+        $appendToPreviousParagraph = static function (\DOMNode $node) use (&$previousParagraph) {
+            if ($previousParagraph === null) {
+                $previousParagraph = $node->ownerDocument->createElement('p');
+                $node->parentNode->insertBefore($previousParagraph, $node);
             }
 
-            if ($paragraph === null || $paragraph->nodeName !== 'p') {
-                $paragraph = $node->ownerDocument->createElement('p');
-                $node->parentNode->insertBefore($paragraph, $node);
-            }
-
-            $paragraph->appendChild($node);
-
-            return $paragraph;
+            $previousParagraph->appendChild($node);
         };
 
-        /** @var \DOMNode $node */
-        $node = $this->getDocument()->getElementsByTagName('body')->item(0)->firstChild;
-        while ($node) {
+        /** @var ?\DOMNode $nextNode */
+        $nextNode = $this->getDocument()->getElementsByTagName('body')->item(0)->firstChild;
+        while ($node = $nextNode) {
+            // The node may be moved into the previous paragraph.
+            $nextNode = $node->nextSibling;
+
             if ($node->nodeType === \XML_ELEMENT_NODE && $node->nodeName === 'woltlab-metacode-marker') {
-                $node = $appendToPreviousParagraph($node);
+                $appendToPreviousParagraph($node);
             } elseif ($node->nodeType === \XML_ELEMENT_NODE && \in_array($node->nodeName, self::$inlineElements)) {
-                $node = $appendToPreviousParagraph($node);
+                $appendToPreviousParagraph($node);
             } elseif ($node->nodeType === \XML_TEXT_NODE) {
                 // text node contains only a line break
                 if ($node->textContent === "\n" || $node->textContent === "\r\n") {
                     // check if the previous node is a <p>, otherwise ignore this node entirely
                     if ($node->previousSibling === null || $node->previousSibling->nodeName !== 'p') {
-                        $node = $node->nextSibling;
                         continue;
                     }
                 } else {
                     $textContent = StringUtil::trim($node->textContent);
                     // Ignore any text node that only contains whitespace.
                     if ($textContent === '') {
-                        $node = $node->nextSibling;
+                        if (\str_contains($node->textContent, ' ')) {
+                            $previousParagraph = null;
+                        }
+
                         continue;
                     }
                 }
 
-                $node = $appendToPreviousParagraph($node);
+                $appendToPreviousParagraph($node);
+            } else {
+                $previousParagraph = $node->nodeName === 'p' ? $node : null;
             }
-
-            $node = $node->nextSibling;
         }
 
         // Remove style attributes from non-whitelisted elements.
@@ -795,6 +790,9 @@ class HtmlInputNodeProcessor extends AbstractHtmlNodeProcessor
      */
     protected function convertPlainLinks()
     {
+        /** @var \SplObjectStorage<\DOMElement, string> $textContents */
+        $textContents = new \SplObjectStorage();
+
         /** @var \DOMElement $link */
         foreach ($this->getDocument()->getElementsByTagName('a') as $link) {
             $href = $link->getAttribute('href');
@@ -813,7 +811,10 @@ class HtmlInputNodeProcessor extends AbstractHtmlNodeProcessor
             $mayContainOtherContent = false;
             $linebreaks = 0;
 
-            if ($parent->nodeName === 'p' && $parent->textContent === $link->textContent) {
+            // Fetching the text content is expensive if there are many links in the same paragraph.
+            $textContents[$parent] ??= $parent->textContent;
+
+            if ($parent->nodeName === 'p' && $textContents[$parent] === $link->textContent) {
                 // The line may contain nothing but the link, exceptions include basic formatting
                 // and up to a single `<br>` element.
                 /** @var \DOMElement $element */

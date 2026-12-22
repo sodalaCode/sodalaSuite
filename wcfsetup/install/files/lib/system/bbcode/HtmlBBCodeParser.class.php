@@ -353,6 +353,7 @@ class HtmlBBCodeParser extends BBCodeParser
                 // attributes of the opening tag. The validation pattern does not
                 // guarantee that the value is safe to be used inside of HTML.
                 $openingTag['attributes'] = \array_map(
+                    // @phpstan-ignore function.alreadyNarrowedType
                     static fn ($attribute) => \is_string($attribute) ? StringUtil::encodeHTML($attribute) : $attribute,
                     $attributes
                 );

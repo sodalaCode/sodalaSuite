@@ -644,33 +644,29 @@ class HtmlInputNodeTextParser
      */
     protected function replaceMatches(\DOMText $text, array $elements)
     {
-        $nodes = [$text];
+        // Every odd part is a potential marker, see `getNewMarker()`.
+        $parts = \preg_split('~(@@@[0-9a-f\-]{36}@@@)~', $text->textContent, flags: \PREG_SPLIT_DELIM_CAPTURE);
 
-        foreach ($elements as $marker => $element) {
-            for ($i = 0, $length = \count($nodes); $i < $length; $i++) {
-                /** @var \DOMText $node */
-                $node = $nodes[$i];
-                $value = $node->textContent;
+        $value = '';
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 0 || !isset($elements[$part])) {
+                $value .= $part;
 
-                if (($pos = \mb_strpos($value, $marker)) !== false) {
-                    // move text in front of the marker into a new text node,
-                    // unless the position is 0 which means there is nothing
-                    if ($pos !== 0) {
-                        $newNode = $node->ownerDocument->createTextNode(\mb_substr($value, 0, $pos));
-                        $node->parentNode->insertBefore($newNode, $node);
-
-                        // add new text node to the stack as it may contain other markers
-                        $nodes[] = $newNode;
-                        $length++;
-                    }
-
-                    $node->parentNode->insertBefore($element, $node);
-
-                    // modify text content of existing text node
-                    $node->nodeValue = \mb_substr($value, $pos + \strlen($marker));
-                }
+                continue;
             }
+
+            // move text in front of the marker into a new text node
+            if ($value !== '') {
+                $text->parentNode->insertBefore($text->ownerDocument->createTextNode($value), $text);
+                $value = '';
+            }
+
+            $text->parentNode->insertBefore($elements[$part], $text);
+            unset($elements[$part]);
         }
+
+        // the existing text node holds the remaining text
+        $text->nodeValue = $value;
     }
 
     /**

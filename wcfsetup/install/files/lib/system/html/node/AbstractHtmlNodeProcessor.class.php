@@ -148,54 +148,8 @@ abstract class AbstractHtmlNodeProcessor implements IHtmlNodeProcessor
         $html = \preg_replace('~^<body>~', '', $html);
         $html = \preg_replace('~</body>$~', '', $html);
 
-        foreach ($this->nodeData as $data) {
-            // Locate the tags using plain string functions, a regex with a
-            // greedy match would backtrack across the remainder of the HTML
-            // and hits the backtracking limit for large payloads, for example
-            // an unfurled link with an image embedded as a data url.
-            $openingTag = '<wcfNode-' . $data['identifier'] . '>';
-            $closingTag = '</wcfNode-' . $data['identifier'] . '>';
-
-            $start = \strpos($html, $openingTag);
-            if ($start === false) {
-                continue;
-            }
-
-            $contentStart = $start + \strlen($openingTag);
-            $end = \strrpos($html, $closingTag, $contentStart);
-            if ($end === false) {
-                continue;
-            }
-
-            /** @var IHtmlNode $obj */
-            $obj = $data['object'];
-            $string = $obj->replaceTag($data['data']);
-
-            // @phpstan-ignore function.alreadyNarrowedType, function.alreadyNarrowedType, booleanAnd.alwaysFalse
-            if (!\is_string($string) && !\is_numeric($string)) {
-                throw new \RuntimeException(
-                    \sprintf(
-                        "%s::replaceTag() returned %s but a string or number was expected.",
-                        \get_class($obj),
-                        \gettype($string),
-                    ),
-                );
-            }
-
-            if (!isset($data['data']['skipInnerContent']) || $data['data']['skipInnerContent'] !== true) {
-                // The HTML encoded representation of the placeholder must not be
-                // recognized, it is indistinguishable from untrusted input that
-                // `replaceTag()` has correctly escaped.
-                if (\str_contains($string, '<!-- META_CODE_INNER_CONTENT -->')) {
-                    $string = \str_replace(
-                        '<!-- META_CODE_INNER_CONTENT -->',
-                        \substr($html, $contentStart, $end - $contentStart),
-                        $string
-                    );
-                }
-            }
-
-            $html = \substr_replace($html, $string, $start, $end + \strlen($closingTag) - $start);
+        if ($this->nodeData !== []) {
+            $html = $this->replaceNodes($html);
         }
 
         // work-around for a libxml bug that causes a single space between
@@ -203,6 +157,88 @@ abstract class AbstractHtmlNodeProcessor implements IHtmlNodeProcessor
         $html = \str_replace('&nbsp;', ' ', $html);
 
         return \preg_replace('~>\x{00A0}<~u', '> <', $html);
+    }
+
+    /**
+     * Replaces the placeholders created by `addNodeData()` in a single pass.
+     * Searching for them one by one has a quadratic runtime.
+     */
+    private function replaceNodes(string $html): string
+    {
+        $nodeData = \array_column($this->nodeData, null, 'identifier');
+
+        /** @var list<array{identifier: string, string: string, skipInnerContent: bool, innerContent: string}> $openNodes */
+        $openNodes = [];
+        $output = '';
+
+        // Every odd element is a tag, the elements inbetween are regular content.
+        $tokens = \preg_split('~(</?wcfNode-[^<>]++>)~', $html, flags: \PREG_SPLIT_DELIM_CAPTURE);
+        foreach ($tokens as $i => $token) {
+            $depth = \count($openNodes) - 1;
+
+            if ($i % 2 === 1) {
+                $isClosingTag = $token[1] === '/';
+                $identifier = \substr($token, $isClosingTag ? 10 : 9, -1);
+
+                if (!$isClosingTag) {
+                    if ($depth >= 0 && $openNodes[$depth]['skipInnerContent']) {
+                        continue;
+                    }
+
+                    if (isset($nodeData[$identifier])) {
+                        $data = $nodeData[$identifier];
+                        $openNodes[] = [
+                            'identifier' => $identifier,
+                            'string' => $this->replaceNode($data),
+                            'skipInnerContent' => ($data['data']['skipInnerContent'] ?? false) === true,
+                            'innerContent' => '',
+                        ];
+
+                        continue;
+                    }
+                } elseif ($depth >= 0 && $openNodes[$depth]['identifier'] === $identifier) {
+                    $node = \array_pop($openNodes);
+                    $token = $node['string'];
+                    if (!$node['skipInnerContent']) {
+                        // The HTML encoded representation of the placeholder must not be
+                        // recognized, it is indistinguishable from untrusted input that
+                        // `replaceTag()` has correctly escaped.
+                        $token = \str_replace('<!-- META_CODE_INNER_CONTENT -->', $node['innerContent'], $token);
+                    }
+
+                    $depth--;
+                }
+            }
+
+            if ($depth === -1) {
+                $output .= $token;
+            } elseif (!$openNodes[$depth]['skipInnerContent']) {
+                $openNodes[$depth]['innerContent'] .= $token;
+            }
+        }
+
+        return $output;
+    }
+
+    /**
+     * @param array{data: array<string, mixed>, identifier: string, object: IHtmlNode} $data
+     */
+    private function replaceNode(array $data): string
+    {
+        $string = $data['object']->replaceTag($data['data']);
+
+        // @phpstan-ignore function.alreadyNarrowedType, function.alreadyNarrowedType, booleanAnd.alwaysFalse
+        if (!\is_string($string) && !\is_numeric($string)) {
+            throw new \RuntimeException(
+                \sprintf(
+                    "%s::replaceTag() returned %s but a string or number was expected.",
+                    \get_class($data['object']),
+                    \gettype($string),
+                ),
+            );
+        }
+
+        return (string)$string;
     }
 
     /**
