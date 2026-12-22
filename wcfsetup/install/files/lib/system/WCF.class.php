@@ -796,11 +796,8 @@ class WCF
      */
     protected function assignDefaultTemplateVariables(): void
     {
-        $wcf = $this;
-
-        if (ENABLE_ENTERPRISE_MODE) {
-            $wcf = new TemplateScriptingCore($wcf);
-        }
+        // Templates and phrases must not be able to access the database or to compile templates.
+        $wcf = new TemplateScriptingCore($this);
 
         self::getTPL()->registerPrefilter(['event', 'hascontent', 'lang', 'jsphrase', 'jslang', 'csrfToken', 'icon']);
         self::getTPL()->assign([
