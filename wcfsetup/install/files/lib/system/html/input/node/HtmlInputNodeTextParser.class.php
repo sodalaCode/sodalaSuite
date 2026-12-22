@@ -67,6 +67,14 @@ class HtmlInputNodeTextParser
     protected static $smilies;
 
     /**
+     * Maximum number of names that are looked up and of mentions that are replaced, because
+     * the required time grows disproportionately.
+     */
+    private const MAXIMUM_MENTIONS = 500;
+
+    private int $mentionCount = 0;
+
+    /**
      * regex for user mentions
      * @var string
      */
@@ -254,6 +262,10 @@ class HtmlInputNodeTextParser
                     foreach ($variants as $username) {
                         $username = StringUtil::trim($username);
                         if (!empty($username) && !isset($usernames[$username])) {
+                            if (\count($usernames) >= self::MAXIMUM_MENTIONS) {
+                                return;
+                            }
+
                             $usernames[$username] = $username;
                         }
                     }
@@ -384,6 +396,10 @@ class HtmlInputNodeTextParser
                 }
 
                 if ($pos !== false) {
+                    if (++$this->mentionCount > self::MAXIMUM_MENTIONS) {
+                        return;
+                    }
+
                     $element = $text->ownerDocument->createElement('woltlab-metacode');
                     $element->setAttribute('data-name', $bbcodeTagName);
                     $element->setAttribute('data-attributes', \base64_encode(JSON::encode([$objectID])));

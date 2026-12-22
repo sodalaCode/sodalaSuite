@@ -2,6 +2,7 @@
 
 namespace wcf\system\html\input;
 
+use wcf\system\exception\UserInputException;
 use wcf\system\html\AbstractHtmlProcessor;
 use wcf\system\html\input\filter\IHtmlInputFilter;
 use wcf\system\html\input\filter\MessageHtmlInputFilter;
@@ -19,6 +20,12 @@ use wcf\util\StringUtil;
  */
 class HtmlInputProcessor extends AbstractHtmlProcessor
 {
+    /**
+     * Maximum size of a message in bytes, including the markup. The limits for the length of
+     * the text are checked afterwards and do not bound the effort to process the message.
+     */
+    private const MAXIMUM_SIZE = 1_048_576;
+
     /**
      * list of embedded content grouped by type
      * @var array<string, mixed[]>
@@ -57,6 +64,10 @@ class HtmlInputProcessor extends AbstractHtmlProcessor
         $this->setContext($objectType, $objectID);
 
         // enforce consistent newlines
+        if (\strlen($html) > self::MAXIMUM_SIZE) {
+            throw new UserInputException('text', 'tooLong');
+        }
+
         $html = StringUtil::trim(StringUtil::unifyNewlines($html));
 
         // check if this is true HTML or just a bbcode string
