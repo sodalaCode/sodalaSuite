@@ -103,6 +103,9 @@ class HtmlInputNodeImg extends AbstractHtmlInputNode
     {
         $attachmentID = \intval($element->getAttribute('data-attachment-id'));
         if (!$attachmentID) {
+            // The class name exempts the image from the check in `isAllowed()`.
+            $element->removeAttribute('class');
+
             return;
         }
 
@@ -159,6 +162,9 @@ class HtmlInputNodeImg extends AbstractHtmlInputNode
     {
         $mediumID = \intval($element->getAttribute('data-media-id'));
         if (!$mediumID) {
+            // The class name exempts the image from the check in `isAllowed()`.
+            $element->removeAttribute('class');
+
             return;
         }
 
