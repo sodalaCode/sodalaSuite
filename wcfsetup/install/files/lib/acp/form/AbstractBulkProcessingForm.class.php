@@ -106,6 +106,10 @@ abstract class AbstractBulkProcessingForm extends AbstractForm
         }
 
         foreach ($conditionObjectTypes as $objectType) {
+            if (!$this->canUseCondition($objectType)) {
+                continue;
+            }
+
             if ($objectType->conditiongroup) {
                 if (!isset($this->conditions[$objectType->conditiongroup])) {
                     $this->conditions[$objectType->conditiongroup] = [];
@@ -144,6 +148,16 @@ abstract class AbstractBulkProcessingForm extends AbstractForm
                 WCF::getTPL()->assign('success', true);
             }
         }
+    }
+
+    /**
+     * Returns true if the active user is permitted to use the condition.
+     *
+     * @since 6.2
+     */
+    protected function canUseCondition(ObjectType $objectType): bool
+    {
+        return true;
     }
 
     /**

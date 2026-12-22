@@ -173,6 +173,14 @@ class UserSearchForm extends UserOptionListForm
                 continue;
             }
 
+            // The matches disclose the email addresses, because any part of them can be searched for.
+            if (
+                $objectType->objectType === 'com.woltlab.wcf.email'
+                && !WCF::getSession()->getPermission('admin.user.canEditMailAddress')
+            ) {
+                continue;
+            }
+
             if (!isset($this->conditions[$objectType->conditiongroup])) {
                 $this->conditions[$objectType->conditiongroup] = [];
             }
@@ -246,13 +254,8 @@ class UserSearchForm extends UserOptionListForm
         AbstractForm::validate();
 
         // remove email column for non-authorized users
-        if (
-            !WCF::getSession()->getPermission('admin.user.canEditMailAddress') && ($key = \array_search(
-                'email',
-                $this->columns
-            )) !== false
-        ) {
-            unset($this->columns[$key]);
+        if (!WCF::getSession()->getPermission('admin.user.canEditMailAddress')) {
+            $this->columns = \array_diff($this->columns, ['email']);
         }
 
         foreach ($this->conditions as $conditions) {
