@@ -136,7 +136,7 @@
 							var badge = document.getElementById('hostnameBadge');
 							if (badge.classList.contains('green')) {
 								var serverHost = badge.textContent;
-								var browserHost = window.location.host;
+								var browserHost = window.location.hostname;
 								if (serverHost != browserHost) {
 									badge.classList.remove('green');
 									badge.classList.add('red');

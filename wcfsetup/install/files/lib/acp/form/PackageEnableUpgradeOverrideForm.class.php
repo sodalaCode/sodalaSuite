@@ -259,13 +259,7 @@ final class PackageEnableUpgradeOverrideForm extends AbstractFormBuilderForm
      */
     private function checkForTls(): ?array
     {
-        if (RouteHandler::secureConnection()) {
-            return null;
-        }
-
-        // @see RouteHandler::secureContext()
-        $host = $_SERVER['HTTP_HOST'];
-        if ($host === '127.0.0.1' || $host === 'localhost' || \str_ends_with($host, '.localhost')) {
+        if (RouteHandler::secureContext()) {
             return null;
         }
 

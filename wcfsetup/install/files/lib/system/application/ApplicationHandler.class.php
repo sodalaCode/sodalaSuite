@@ -258,11 +258,27 @@ final class ApplicationHandler extends SingletonFactory
     public function rebuildActiveApplication(): void {}
 
     /**
+     * Returns the domain name without the optional port.
+     *
      * @since 6.0
      */
     public function getDomainName(): string
     {
-        return $this->getApplicationByID(1)->domainName;
+        return \preg_replace('~:\d+$~', '', $this->getApplicationByID(1)->domainName);
+    }
+
+    /**
+     * Returns the port that was explicitly configured as part of the domain name.
+     *
+     * @since 6.2
+     */
+    public function getDomainPort(): ?int
+    {
+        if (\preg_match('~:(\d+)$~', $this->getApplicationByID(1)->domainName, $matches)) {
+            return (int)$matches[1];
+        }
+
+        return null;
     }
 
     /**

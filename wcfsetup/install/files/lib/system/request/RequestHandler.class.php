@@ -244,9 +244,12 @@ final class RequestHandler extends SingletonFactory
 
             if (!$this->isACPRequest()) {
                 // check if accessing from the wrong domain (e.g. "www." omitted but domain was configured with)
+                // The port is not enforced because it may be hidden from PHP by a reverse proxy.
                 $domainName = ApplicationHandler::getInstance()->getDomainName();
                 if ($domainName !== $psrRequest->getUri()->getHost()) {
-                    $targetUrl = $psrRequest->getUri()->withHost($domainName);
+                    $targetUrl = $psrRequest->getUri()
+                        ->withHost($domainName)
+                        ->withPort(ApplicationHandler::getInstance()->getDomainPort());
 
                     return new StaticResponseHandler(new RedirectResponse(
                         $targetUrl,

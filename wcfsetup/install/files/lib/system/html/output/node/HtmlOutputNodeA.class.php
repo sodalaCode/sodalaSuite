@@ -72,7 +72,9 @@ class HtmlOutputNodeA extends AbstractHtmlOutputNode
                         if ($href->getHost() === '') {
                             // `withScheme()` implicitly adds `localhost`
                             // https://www.woltlab.com/community/thread/302070-link-ohne-protokoll-zeigt-auf-localhost/
-                            $href = $href->withHost(ApplicationHandler::getInstance()->getDomainName());
+                            $href = $href
+                                ->withHost(ApplicationHandler::getInstance()->getDomainName())
+                                ->withPort(ApplicationHandler::getInstance()->getDomainPort());
                         }
 
                         $href = $href->withScheme(RouteHandler::secureConnection() ? 'https' : 'http');

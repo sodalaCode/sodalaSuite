@@ -271,10 +271,16 @@ final class RouteHandler extends SingletonFactory
             // The connection is considered as secure if it is encrypted with
             // TLS, or if the target host is a local address.
             if (!$secureContext) {
-                $host = $_SERVER['HTTP_HOST'];
+                // The port is irrelevant for the evaluation of the secure context.
+                $host = \preg_replace('~:\d+$~', '', $_SERVER['HTTP_HOST']);
 
                 // @see https://datatracker.ietf.org/doc/html/draft-ietf-dnsop-let-localhost-be-localhost-02
-                if ($host === '127.0.0.1' || $host === 'localhost' || \str_ends_with($host, '.localhost')) {
+                if (
+                    $host === '127.0.0.1'
+                    || $host === '[::1]'
+                    || $host === 'localhost'
+                    || \str_ends_with($host, '.localhost')
+                ) {
                     $secureContext = true;
                 }
             }

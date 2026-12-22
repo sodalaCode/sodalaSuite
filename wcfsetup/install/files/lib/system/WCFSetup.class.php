@@ -231,11 +231,13 @@ final class WCFSetup extends WCF
             $step = 'selectSetupLanguage';
         }
 
-        \header('set-cookie: wcfsetup_cookietest=' . TMP_FILE_PREFIX . '; domain=' . \str_replace(
-            RouteHandler::getProtocol(),
-            '',
-            RouteHandler::getHost()
-        ) . (RouteHandler::secureConnection() ? '; secure' : ''));
+        // The `domain` attribute must not contain a port, otherwise the cookie is rejected.
+        \header(\sprintf(
+            'set-cookie: wcfsetup_cookietest=%s; domain=%s%s',
+            TMP_FILE_PREFIX,
+            self::getHostnameWithoutPort($_SERVER['HTTP_HOST']),
+            RouteHandler::secureConnection() ? '; secure' : '',
+        ));
 
         // execute current step
         switch ($step) {
@@ -414,10 +416,11 @@ final class WCFSetup extends WCF
 
         // misconfigured reverse proxy / cookies
         $system['hostname']['result'] = true;
-        [$system['hostname']['value']] = \explode(':', $_SERVER['HTTP_HOST'], 2);
+        $system['hostname']['value'] = self::getHostnameWithoutPort($_SERVER['HTTP_HOST']);
         if (!empty($_SERVER['HTTP_REFERER'])) {
+            // `parse_url()` does not include the port in the hostname.
             $refererHostname = \parse_url($_SERVER['HTTP_REFERER'], \PHP_URL_HOST);
-            $system['hostname']['result'] = $_SERVER['HTTP_HOST'] == $refererHostname;
+            $system['hostname']['result'] = $system['hostname']['value'] === $refererHostname;
         }
 
         $system['cookie']['result'] = !empty($_COOKIE['wcfsetup_cookietest']) && $_COOKIE['wcfsetup_cookietest'] == TMP_FILE_PREFIX;
@@ -443,6 +446,14 @@ final class WCFSetup extends WCF
 
         // If all system requirements are met, directly go to next step.
         return $this->gotoNextStep('configureDB');
+    }
+
+    /**
+     * Removes the optional port from the value of the `host` header.
+     */
+    private static function getHostnameWithoutPort(string $host): string
+    {
+        return \preg_replace('~:\d+$~', '', $host);
     }
 
     /**

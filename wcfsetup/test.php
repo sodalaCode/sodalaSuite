@@ -247,8 +247,8 @@ function checkTls()
     }
 
     // @see \wcf\system\request\RouteHandler::secureContext()
-    $host = $_SERVER['HTTP_HOST'];
-    if ($host === '127.0.0.1' || $host === 'localhost' || \str_ends_with($host, '.localhost')) {
+    $host = \preg_replace('~:\d+$~', '', $_SERVER['HTTP_HOST']);
+    if ($host === '127.0.0.1' || $host === '[::1]' || $host === 'localhost' || \str_ends_with($host, '.localhost')) {
         return true;
     }
 
