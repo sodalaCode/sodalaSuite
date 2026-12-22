@@ -8,6 +8,7 @@ use wcf\data\user\group\assignment\UserGroupAssignmentAction;
 use wcf\form\AbstractForm;
 use wcf\system\condition\ConditionHandler;
 use wcf\system\exception\IllegalLinkException;
+use wcf\system\exception\PermissionDeniedException;
 use wcf\system\interaction\admin\UserGroupAssignmentInteractions;
 use wcf\system\interaction\StandaloneInteractionContextMenuComponent;
 use wcf\system\request\LinkHandler;
@@ -89,6 +90,9 @@ class UserGroupAssignmentEditForm extends UserGroupAssignmentAddForm
         $this->assignment = new UserGroupAssignment($this->assignmentID);
         if (!$this->assignment->assignmentID) {
             throw new IllegalLinkException();
+        }
+        if (!$this->assignment->getUserGroup()->isAccessible()) {
+            throw new PermissionDeniedException();
         }
     }
 
