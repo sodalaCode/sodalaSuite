@@ -5,6 +5,7 @@ namespace wcf\system\search;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\page\content\SearchResultPageContent;
 use wcf\data\page\content\SearchResultPageContentList;
+use wcf\data\page\PageCache;
 use wcf\data\search\ISearchResultObject;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\language\LanguageFactory;
@@ -43,7 +44,19 @@ class PageSearch extends AbstractSearchProvider
      */
     public function getObject(int $objectID): ?ISearchResultObject
     {
-        return $this->messageCache[$objectID] ?? null;
+        $content = $this->messageCache[$objectID] ?? null;
+        if ($content === null) {
+            return null;
+        }
+
+        // The list of results is stored for up to a day, the page may have been
+        // disabled or its permissions may have been changed in the meantime.
+        $page = PageCache::getInstance()->getPage($content->pageID);
+        if ($page === null || $page->isDisabled || !$page->isAccessible()) {
+            return null;
+        }
+
+        return $content;
     }
 
     /**

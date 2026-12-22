@@ -49,7 +49,15 @@ class ArticleSearch extends AbstractSearchProvider
      */
     public function getObject(int $objectID): ?ISearchResultObject
     {
-        return $this->messageCache[$objectID] ?? null;
+        $content = $this->messageCache[$objectID] ?? null;
+
+        // The list of results is stored for up to a day, the article may have been
+        // deleted, unpublished or moved to a private category in the meantime.
+        if ($content !== null && !$content->getArticle()->canRead()) {
+            return null;
+        }
+
+        return $content;
     }
 
     /**
