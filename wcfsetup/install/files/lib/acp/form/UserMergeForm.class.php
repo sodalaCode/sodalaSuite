@@ -90,6 +90,17 @@ class UserMergeForm extends AbstractForm
     /**
      * @inheritDoc
      */
+    public function checkPermissions()
+    {
+        parent::checkPermissions();
+
+        // All users except for the destination user are deleted.
+        WCF::getSession()->checkPermissions(['admin.user.canDeleteUser']);
+    }
+
+    /**
+     * @inheritDoc
+     */
     public function readFormParameters()
     {
         parent::readFormParameters();
@@ -108,6 +119,14 @@ class UserMergeForm extends AbstractForm
 
         if (!isset($this->users[$this->destinationUserID])) {
             throw new UserInputException('destinationUserID');
+        }
+
+        // The own account cannot be deleted.
+        if (
+            isset($this->users[WCF::getUser()->userID])
+            && $this->destinationUserID != WCF::getUser()->userID
+        ) {
+            throw new UserInputException('destinationUserID', 'noValidSelection');
         }
     }
 

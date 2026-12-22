@@ -44,7 +44,7 @@
 				
 				{if $errorField == 'destinationUserID'}
 					<small class="innerError">
-						{if $errorType == 'empty'}{lang}wcf.global.form.error.empty{/lang}{/if}
+						{if $errorType == 'empty'}{lang}wcf.global.form.error.empty{/lang}{elseif $errorType == 'noValidSelection'}{lang}wcf.global.form.error.noValidSelection{/lang}{/if}
 					</small>
 				{/if}
 				<small>{lang}wcf.acp.user.merge.destination.description{/lang}</small>

@@ -302,7 +302,10 @@ class UserClipboardAction extends AbstractClipboardAction
     protected function validateMerge()
     {
         // check permissions
-        if (!WCF::getSession()->getPermission('admin.user.canEditUser')) {
+        if (
+            !WCF::getSession()->getPermission('admin.user.canEditUser')
+            || !WCF::getSession()->getPermission('admin.user.canDeleteUser')
+        ) {
             return [];
         }
 
