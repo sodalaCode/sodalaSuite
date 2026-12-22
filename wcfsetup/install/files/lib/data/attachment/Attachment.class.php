@@ -8,6 +8,7 @@ use wcf\data\IThumbnailFile;
 use wcf\data\file\File;
 use wcf\data\file\thumbnail\FileThumbnail;
 use wcf\data\object\type\ObjectTypeCache;
+use wcf\system\file\processor\AttachmentFileProcessor;
 use wcf\system\file\processor\IImageDataProvider;
 use wcf\system\file\processor\ImageData;
 use wcf\system\cache\runtime\FileRuntimeCache;
@@ -133,8 +134,11 @@ class Attachment extends DatabaseObject implements ILinkableObject, IRouteContro
             $this->permissions[$permission] = true;
 
             if ($this->tmpHash) {
-                if ($this->userID && $this->userID != WCF::getUser()->userID) {
-                    $this->permissions[$permission] = false;
+                // Pending attachments are accessible for the uploader only.
+                if ($this->userID) {
+                    $this->permissions[$permission] = $this->userID == WCF::getUser()->userID;
+                } elseif ($this->fileID) {
+                    $this->permissions[$permission] = AttachmentFileProcessor::isUploadedByCurrentGuest($this->fileID);
                 }
             } else {
                 $objectType = ObjectTypeCache::getInstance()->getObjectType($this->objectTypeID);

@@ -2,6 +2,7 @@
 
 namespace wcf\form;
 
+use ParagonIE\ConstantTime\Hex;
 use wcf\data\contact\option\ContactOption;
 use wcf\data\contact\option\ContactOptionList;
 use wcf\data\contact\recipient\ContactRecipient;
@@ -278,6 +279,9 @@ class ContactForm extends AbstractFormBuilderForm
     {
         return FileProcessorFormField::create('attachments')
             ->objectType('com.woltlab.wcf.contact.form')
+            // Pending uploads are counted by their context, which must be unique for each
+            // visitor. Otherwise the uploads of one guest use up the limit of everyone else.
+            ->context(['visitor' => Hex::encode(\random_bytes(16))])
             ->label('wcf.contact.attachments')
             ->description('wcf.upload.multiple.limits', [
                 'maximumCount' => WCF::getSession()->getPermission('user.contactForm.attachment.maxCount'),

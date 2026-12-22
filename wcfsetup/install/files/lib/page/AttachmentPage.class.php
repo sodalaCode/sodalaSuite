@@ -10,7 +10,6 @@ use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\SystemException;
 use wcf\system\request\LinkHandler;
-use wcf\system\WCF;
 use wcf\util\FileReader;
 
 /**
@@ -119,7 +118,8 @@ class AttachmentPage extends AbstractPage
         parent::checkPermissions();
 
         if ($this->attachment->tmpHash) {
-            if ($this->attachment->userID && $this->attachment->userID != WCF::getUser()->userID) {
+            // Limited to the uploader for as long as the attachment is pending.
+            if (!$this->attachment->canDownload()) {
                 throw new IllegalLinkException();
             }
         } else {

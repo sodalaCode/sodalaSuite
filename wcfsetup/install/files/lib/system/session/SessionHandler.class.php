@@ -502,6 +502,66 @@ final class SessionHandler extends SingletonFactory
     }
 
     /**
+     * Stores a single session variable at once, `null` removes the variable.
+     *
+     * `register()` and `unregister()` replace all stored variables at the end
+     * of the request, which discards the changes made by any other request that
+     * is processed at the same time, for example a parallel upload.
+     *
+     * @since 6.2
+     */
+    public function persistVariable(string $key, mixed $value): void
+    {
+        $scope = $this->isACP ? 'acp' : 'frontend';
+        $applyChange = static function (array $variables) use ($scope, $key, $value): array {
+            if ($value === null) {
+                unset($variables[$scope][$key]);
+            } else {
+                $variables[$scope][$key] = $value;
+            }
+
+            return $variables;
+        };
+
+        $this->variables = $applyChange($this->variables);
+
+        if ($this->doNotUpdate) {
+            return;
+        }
+
+        $committed = false;
+        WCF::getDB()->beginTransaction();
+        try {
+            $sql = "SELECT  sessionVariables
+                    FROM    wcf1_user_session
+                    WHERE   sessionID = ?
+                    FOR UPDATE";
+            $statement = WCF::getDB()->prepare($sql);
+            $statement->execute([$this->sessionID]);
+            $sessionVariables = $statement->fetchSingleColumn();
+
+            // The session could have been deleted by a different request.
+            if ($sessionVariables !== false) {
+                $sql = "UPDATE  wcf1_user_session
+                        SET     sessionVariables = ?
+                        WHERE   sessionID = ?";
+                $statement = WCF::getDB()->prepare($sql);
+                $statement->execute([
+                    \serialize($applyChange(\unserialize($sessionVariables))),
+                    $this->sessionID,
+                ]);
+            }
+
+            WCF::getDB()->commitTransaction();
+            $committed = true;
+        } finally {
+            if (!$committed) {
+                WCF::getDB()->rollBackTransaction();
+            }
+        }
+    }
+
+    /**
      * Returns the value of a session variable or `null` if the session
      * variable does not exist.
      */

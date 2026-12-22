@@ -23,6 +23,8 @@ use wcf\util\FileUtil;
  */
 final class AttachmentFileProcessor extends AbstractFileProcessor
 {
+    private const SESSION_VARIABLE = 'attachment_file_processor_%d';
+
     #[\Override]
     public function getObjectTypeName(): string
     {
@@ -74,6 +76,22 @@ final class AttachmentFileProcessor extends AbstractFileProcessor
             'uploadTime' => \TIME_NOW,
             'showOrder' => $showOrder,
         ]);
+
+        // Guests have no user id, their session is the only evidence that the pending attachment is theirs.
+        if ($tmpHash !== '' && !WCF::getUser()->userID) {
+            WCF::getSession()->persistVariable(\sprintf(self::SESSION_VARIABLE, $file->fileID), TIME_NOW);
+        }
+    }
+
+    /**
+     * Returns true if the file has been uploaded by the current guest and
+     * belongs to an attachment that is not yet assigned to a message.
+     *
+     * @since 6.2
+     */
+    public static function isUploadedByCurrentGuest(int $fileID): bool
+    {
+        return WCF::getSession()->getVar(\sprintf(self::SESSION_VARIABLE, $fileID)) !== null;
     }
 
     #[\Override]
